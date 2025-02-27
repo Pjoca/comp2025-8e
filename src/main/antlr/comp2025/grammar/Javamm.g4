@@ -6,6 +6,7 @@ grammar Javamm;
 
 CLASS : 'class' ;
 INT : 'int' ;
+FLOAT : 'float' ;
 PUBLIC : 'public' ;
 RETURN : 'return' ;
 
@@ -31,7 +32,9 @@ varDecl
     ;
 
 type
-    : name= INT ;
+    : name= INT
+    | name= FLOAT
+    ;
 
 methodDecl locals[boolean isPublic=false]
     : (PUBLIC {$isPublic=true;})?
