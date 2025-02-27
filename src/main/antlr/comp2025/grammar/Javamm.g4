@@ -55,4 +55,3 @@ expr
     | value=INTEGER #IntegerLiteral //
     | name=ID #VarRefExpr //
     ;
-
