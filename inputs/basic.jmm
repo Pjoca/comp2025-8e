@@ -1,0 +1,12 @@
+class y {
+
+    public int sum(int x) {
+        int result;
+        // Ok bro
+        result = x + 9 * 3 - 4;
+        return result;
+        // Allright
+    }
+}
+
+// Gigiti Gigiti
