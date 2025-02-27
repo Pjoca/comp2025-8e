@@ -9,8 +9,8 @@ INT : 'int' ;
 PUBLIC : 'public' ;
 RETURN : 'return' ;
 
-INTEGER : [0-9] ;
-ID : [a-zA-Z]+ ;
+INTEGER : [0-9]+;
+ID : [a-zA-Z]+;
 
 WS : [ \t\n\r\f]+ -> skip ;
 
