@@ -8,9 +8,13 @@ CLASS : 'class' ;
 INT : 'int' ;
 FLOAT : 'float' ;
 PUBLIC : 'public' ;
+IF : 'if' ;
+ELSE : 'else' ;
+WHILE : 'while' ;
 RETURN : 'return' ;
 
 INTEGER : [0-9]+;
+FLOAT_LITERAL : [0-9]+ '.' [0-9]+ ;
 ID : [a-zA-Z]+;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -49,13 +53,19 @@ param
     ;
 
 stmt
-    : expr '=' expr ';' #AssignStmt //
+    : expr '=' expr ';' #AssignStmt
+    | IF '(' expr ')' '{' stmt* '}' (ELSE '{' stmt* '}')? #IfStmt
+    | WHILE '(' expr ')' '{' stmt* '}' #WhileStmt
     | RETURN expr ';' #ReturnStmt
     ;
 
 expr
     : expr op= ('*' | '/') expr #BinaryExpr //
     | expr op= ('+' | '-') expr #BinaryExpr //
+    | expr op= ('<' | '>' | '==' | '!=') expr #RelationalExpr //
+    | expr op= ('&&' | '||') expr #LogicalExpr //
+    | '(' expr ')' #ParenExpr //
     | value=INTEGER #IntegerLiteral //
+    | value=FLOAT_LITERAL #FloatLiteral //
     | name=ID #VarRefExpr //
     ;

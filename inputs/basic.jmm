@@ -2,10 +2,23 @@ class y {
 
     public int sum(int x) {
         int result;
-        // Ok bro
-        result = x + 9 * 3 - 4;
+
+        // Um comentário
+
+        float xa;
+        xa = 4;
+
+        // Este código tem zero lógica
+        if( x < 0  ) {
+            return x;
+        }
+        result = x + 9 * 3 - 4 / xa;
+        while(x > 5 ) {
+            x = x-1;
+            xa = xa + 1.2;
+        }
+
         return result;
-        // Allright
     }
 }
 
