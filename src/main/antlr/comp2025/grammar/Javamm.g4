@@ -14,6 +14,7 @@ INTEGER : [0-9]+;
 ID : [a-zA-Z]+;
 
 WS : [ \t\n\r\f]+ -> skip ;
+COMMENT : '//' ~[\r\n]* -> skip ;
 
 program
     : classDecl EOF
