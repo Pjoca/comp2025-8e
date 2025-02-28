@@ -12,21 +12,27 @@ IF : 'if' ;
 ELSE : 'else' ;
 WHILE : 'while' ;
 RETURN : 'return' ;
+IMPORT: 'import' ;
+EXTENDS: 'extends' ;
 
-INTEGER : [0-9]+;
+INTEGER : [0-9]+ ;
 FLOAT_LITERAL : [0-9]+ '.' [0-9]+ ;
-ID : [a-zA-Z]+;
+ID : [a-zA-Z_][a-zA-Z_0-9]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 COMMENT : '//' ~[\r\n]* -> skip ;
+MULTI_LINE_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : classDecl EOF
+    : importDecl* classDecl EOF
     ;
 
+importDecl
+    : IMPORT ID ('.' ID)* ';'
+    ;
 
 classDecl
-    : CLASS name=ID
+    : CLASS name=ID (EXTENDS ID)?
         '{'
         methodDecl*
         '}'
