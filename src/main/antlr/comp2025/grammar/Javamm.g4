@@ -92,7 +92,8 @@ stmt
     ;
 
 expr
-    : expr op= ('*' | '/') expr #BinaryExpr
+    : op='!' expr #UnaryExpr
+    | expr op= ('*' | '/') expr #BinaryExpr
     | expr op= ('+' | '-') expr #BinaryExpr
     | expr op= ('<' | '>' | '<=' | '>=' | '==' | '!=') expr #RelationalExpr
     | expr op= ('&&' | '||') expr #LogicalExpr
@@ -101,7 +102,6 @@ expr
     | expr '.' methodName=ID '(' ( expr ( ',' expr )* )? ')' #MethodCallExpr
     | NEW INT '[' expr ']' #NewArrayExpr
     | NEW className=ID '(' ')' #NewObjectExpr
-    | op='!' expr #UnaryExpr
     | '(' expr ')' #ParenExpr
     | '[' ( expr ( ',' expr )* )? ']' #ArrayInitExpr
     | value=INTEGER #IntegerLiteral
