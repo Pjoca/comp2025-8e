@@ -55,8 +55,8 @@ varDecl
     ;
 
 type
-    : name= type '[' ']'    # arrayType
-    | name= type '...'      # varargsType
+    : name= INT '[' ']'    # arrayType
+    | name= INT '...'      # varargsType
     | name= BOOLEAN        # booleanType
     | name= INT            # intType
     | name= FLOAT          # floatType
