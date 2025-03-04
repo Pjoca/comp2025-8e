@@ -34,7 +34,8 @@ COMMENT : '//' ~[\r\n]* -> skip ;
 MULTI_LINE_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : importDecl* classDecl EOF
+    : EOF
+    | importDecl* classDecl EOF
     ;
 
 importDecl
@@ -86,21 +87,21 @@ stmt
     | WHILE '(' expr ')' '{' stmt* '}' #WhileStmt
     | RETURN expr ';' #ReturnStmt
     | expr ';' #ExprStmt
-    | ID '=' expr ';' #AssignStmt
+    | expr '=' expr ';' #AssignStmt
     | ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
     ;
 
 expr
     : expr op= ('*' | '/') expr #BinaryExpr
     | expr op= ('+' | '-') expr #BinaryExpr
-    | expr op= ('<' | '>' | '==' | '!=') expr #RelationalExpr
+    | expr op= ('<' | '>' | '<=' | '>=' | '==' | '!=') expr #RelationalExpr
     | expr op= ('&&' | '||') expr #LogicalExpr
     | expr '[' expr ']' #ArrayAccessExpr
     | expr '.' LENGTH #ArrayLengthExpr
     | expr '.' methodName=ID '(' ( expr ( ',' expr )* )? ')' #MethodCallExpr
     | NEW INT '[' expr ']' #NewArrayExpr
     | NEW className=ID '(' ')' #NewObjectExpr
-    | '!' expr #UnaryExpr
+    | op='!' expr #UnaryExpr
     | '(' expr ')' #ParenExpr
     | '[' ( expr ( ',' expr )* )? ']' #ArrayInitExpr
     | value=INTEGER #IntegerLiteral
