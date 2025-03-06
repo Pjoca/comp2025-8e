@@ -27,7 +27,7 @@ THIS : 'this' ;
 
 INTEGER : [0-9]+ ;
 FLOAT_LITERAL : [0-9]+ '.' [0-9]+ ;
-ID : [a-zA-Z_$][a-zA-Z_0-9$]* ;
+ID : [a-zA-Z_][a-zA-Z_0-9]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 COMMENT : '//' ~[\r\n]* -> skip ;
@@ -66,11 +66,16 @@ type
 methodDecl locals[boolean isPublic=false]
     : (PUBLIC {$isPublic=true;})?
         type name=ID
-        '(' args? ')'
+        '(' param? ')'
         '{' varDecl* stmt* '}'
     | (PUBLIC {$isPublic=true;})?
-        STATIC VOID MAIN '(' STRING '[' ']' ID ')'
+        type name=ID
+        '(' args? ')'
         '{' varDecl* stmt* '}'
+    // Isto falha mais tests
+    /*| (PUBLIC {$isPublic=true;})?
+        STATIC VOID MAIN '(' STRING '[' ']' ID ')'
+        '{' varDecl* stmt* '}'*/
     ;
 
 args
@@ -111,3 +116,4 @@ expr
     | name=ID #VarRefExpr
     | THIS #ThisExpr
     ;
+
