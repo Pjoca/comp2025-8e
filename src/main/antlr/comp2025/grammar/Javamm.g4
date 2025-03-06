@@ -84,8 +84,8 @@ param
 
 stmt
     : '{' ( stmt )* '}' #InStmt
-    | IF '(' expr ')' '{' stmt* '}' (ELSE '{' stmt* '}')? #IfStmt
-    | WHILE '(' expr ')' '{' stmt* '}' #WhileStmt
+    | IF '(' expr ')' stmt  ( ELSE stmt )? #IfStmt
+    | WHILE '(' expr ')' stmt #WhileStmt
     | RETURN expr ';' #ReturnStmt
     | expr ';' #ExprStmt
     | expr '=' expr ';' #AssignStmt
