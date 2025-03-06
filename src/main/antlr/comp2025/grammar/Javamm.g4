@@ -34,8 +34,7 @@ COMMENT : '//' ~[\r\n]* -> skip ;
 MULTI_LINE_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : EOF
-    | importDecl* classDecl EOF
+    : importDecl* classDecl EOF
     ;
 
 importDecl
@@ -55,8 +54,8 @@ varDecl
     ;
 
 type
-    : name= INT '[' ']'    # arrayType
-    | name= INT '...'      # varargsType
+    : name= (BOOLEAN | INT | FLOAT | STRING) '[' ']'    # arrayType
+    | name= (BOOLEAN | INT | FLOAT | STRING) '...'      # varargsType
     | name= BOOLEAN        # booleanType
     | name= INT            # intType
     | name= FLOAT          # floatType
