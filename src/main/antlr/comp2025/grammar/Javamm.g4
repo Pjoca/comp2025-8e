@@ -60,22 +60,18 @@ type
     | name= BOOLEAN        # booleanType
     | name= INT            # intType
     | name= FLOAT          # floatType
+    | name= STRING         # stringType
     | name= ID             # classType
+    | VOID                 # voidType
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})?
-        type name=ID
-        '(' param? ')'
-        '{' varDecl* stmt* '}'
+    : (PUBLIC {$isPublic=true;})? STATIC VOID MAIN '(' STRING '[' ']' ID ')'
+      '{' varDecl* stmt* '}'
     | (PUBLIC {$isPublic=true;})?
         type name=ID
         '(' args? ')'
         '{' varDecl* stmt* '}'
-    // Isto falha mais tests
-    /*| (PUBLIC {$isPublic=true;})?
-        STATIC VOID MAIN '(' STRING '[' ']' ID ')'
-        '{' varDecl* stmt* '}'*/
     ;
 
 args
