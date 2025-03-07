@@ -21,13 +21,35 @@ public class TypeUtils {
         return new Type("int", false);
     }
 
+    public static Type newBooleanType() {
+        return new Type("boolean", false);  // "false" para indicar que não é um array
+    }
+
+    public static Type newClassType(String className) {
+        return new Type(className, false);  // "false" para indicar que não é um array
+    }
+
     public static Type convertType(JmmNode typeNode) {
+        String name = typeNode.get("name");
+        boolean isArray = false;
 
-        // TODO: When you support new types, this must be updated
-        var name = typeNode.get("name");
-        var isArray = false;
+        // Verifica se o tipo é um array, identificando o '[]' no nome
+        if (name.endsWith("[]")) {
+            name = name.substring(0, name.length() - 2);  // Remove '[]' do nome
+            isArray = true;
+        }
 
-        return new Type(name, isArray);
+        // Verifica o tipo básico, como 'int', 'boolean', ou tipos de objetos como 'Parameters'
+        switch (name) {
+            case "int":
+                return new Type("int", isArray); // Tipo int (possivelmente um array)
+            case "boolean":
+                return new Type("boolean", isArray); // Tipo boolean (possivelmente um array)
+            case "Parameters":
+                return new Type("Parameters", isArray); // Tipo Parameters (possivelmente um array)
+            default:
+                return new Type(name, isArray); // Tipo genérico (para tipos de objetos personalizados)
+        }
     }
 
 

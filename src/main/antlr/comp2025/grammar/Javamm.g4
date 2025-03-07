@@ -38,7 +38,7 @@ program
     ;
 
 importDecl
-    : IMPORT ID ('.' ID)* ';'
+    : IMPORT id=ID ('.' ID)* ';'
     ;
 
 classDecl
