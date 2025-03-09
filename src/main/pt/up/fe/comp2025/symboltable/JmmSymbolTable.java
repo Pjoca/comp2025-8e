@@ -72,9 +72,9 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public Type getReturnType(String methodSignature) {
-        // TODO: Simple implementation that needs to be expanded
-        return TypeUtils.newIntType();
+        return returnTypes.getOrDefault(methodSignature, TypeUtils.newIntType());
     }
+
 
     @Override
     public List<Symbol> getParameters(String methodSignature) {

@@ -77,13 +77,14 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            var returnTypeNode = method.getChildren("Type").get(0);
+            var returnTypeNode = method.getChildren(TYPE).get(0);
             var returnType = TypeUtils.convertType(returnTypeNode);
             map.put(name, returnType);
         }
 
         return map;
     }
+
 
 
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
@@ -94,7 +95,7 @@ public class JmmSymbolTableBuilder {
 
             var params = method.getChildren(PARAM).stream()
                     .map(param -> new Symbol(
-                            TypeUtils.convertType(param.getChildren("Type").get(0)),
+                            TypeUtils.convertType(param.getChildren(TYPE).get(0)),
                             param.get("name")))
                     .collect(Collectors.toList());
 
@@ -106,6 +107,7 @@ public class JmmSymbolTableBuilder {
 
 
 
+
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
 
@@ -114,7 +116,7 @@ public class JmmSymbolTableBuilder {
 
             var locals = method.getChildren(VAR_DECL).stream()
                     .map(varDecl -> new Symbol(
-                            TypeUtils.convertType(varDecl.getChildren("Type").get(0)),  // FIX: Extract actual type
+                            TypeUtils.convertType(varDecl.getChildren(TYPE).get(0)),  // Fixed
                             varDecl.get("name")))
                     .toList();
 
@@ -123,6 +125,7 @@ public class JmmSymbolTableBuilder {
 
         return map;
     }
+
 
     private List<String> buildMethods(JmmNode classDecl) {
         return classDecl.getChildren(METHOD_DECL).stream()
@@ -133,7 +136,7 @@ public class JmmSymbolTableBuilder {
     private List<Symbol> buildFields(JmmNode classDecl) {
         return classDecl.getChildren(VAR_DECL).stream()
                 .map(varDecl -> new Symbol(
-                        TypeUtils.convertType(varDecl.getChildren("Type").get(0)),  // FIX: Extract actual type
+                        TypeUtils.convertType(varDecl.getChildren(TYPE).get(0)),
                         varDecl.get("name")))
                 .toList();
     }
