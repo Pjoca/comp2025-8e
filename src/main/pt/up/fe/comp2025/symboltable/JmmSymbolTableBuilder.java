@@ -62,12 +62,13 @@ public class JmmSymbolTableBuilder {
 
 
         var imports = buildImports(root);
+        var fields = buildFields(classDecl);
         var methods = buildMethods(classDecl);
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
 
-        return new JmmSymbolTable(className, methods, imports, returnTypes, params, locals, superClass);
+        return new JmmSymbolTable(className, methods, imports, returnTypes, params, locals, superClass, fields);
     }
 
 
@@ -76,8 +77,8 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            // TODO: After you add more types besides 'int', you will have to update this
-            var returnType = TypeUtils.newIntType();
+            var returnTypeNode = method.getChildren("Type").get(0);
+            var returnType = TypeUtils.convertType(returnTypeNode);
             map.put(name, returnType);
         }
 
@@ -88,19 +89,13 @@ public class JmmSymbolTableBuilder {
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
 
-
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var methodName = method.get("name");
 
-
             var params = method.getChildren(PARAM).stream()
-                    .map(param -> {
-                        // Aqui precisamos verificar o tipo do parâmetro
-                        String typeName = param.get("type"); // Ex: "int", "boolean", "Parameters", etc.
-                        Type paramType = TypeUtils.convertType(param.getChildren("Type").get(0));
-
-                        return new Symbol(paramType, param.get("name"));
-                    })
+                    .map(param -> new Symbol(
+                            TypeUtils.convertType(param.getChildren("Type").get(0)),
+                            param.get("name")))
                     .collect(Collectors.toList());
 
             map.put(methodName, params);
@@ -112,16 +107,16 @@ public class JmmSymbolTableBuilder {
 
 
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
-
-        var map = new HashMap<String, List<Symbol>>();
+        Map<String, List<Symbol>> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            var locals = method.getChildren(VAR_DECL).stream()
-                    // TODO: When you support new types, this code has to be updated
-                    .map(varDecl -> new Symbol(TypeUtils.newIntType(), varDecl.get("name")))
-                    .toList();
 
+            var locals = method.getChildren(VAR_DECL).stream()
+                    .map(varDecl -> new Symbol(
+                            TypeUtils.convertType(varDecl.getChildren("Type").get(0)),  // FIX: Extract actual type
+                            varDecl.get("name")))
+                    .toList();
 
             map.put(name, locals);
         }
@@ -130,17 +125,20 @@ public class JmmSymbolTableBuilder {
     }
 
     private List<String> buildMethods(JmmNode classDecl) {
-
-        var methods = classDecl.getChildren(METHOD_DECL).stream()
+        return classDecl.getChildren(METHOD_DECL).stream()
                 .map(method -> method.get("name"))
                 .toList();
-
-        return methods;
     }
 
-    //IDEIA DE IR BUSCAR OS IMPORTS SENGUNDO A NOSSA GRAMATICA
-    private List<String> buildImports(JmmNode root) {
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        return classDecl.getChildren(VAR_DECL).stream()
+                .map(varDecl -> new Symbol(
+                        TypeUtils.convertType(varDecl.getChildren("Type").get(0)),  // FIX: Extract actual type
+                        varDecl.get("name")))
+                .toList();
+    }
 
+    private List<String> buildImports(JmmNode root) {
         return root.getChildren("ImportDecl").stream()
                 .map(importDecl -> String.join(".",
                         importDecl.getChildren("ID").stream()
@@ -148,7 +146,5 @@ public class JmmSymbolTableBuilder {
                                 .toList()))
                 .toList();
     }
-
-
 
 }

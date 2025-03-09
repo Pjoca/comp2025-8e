@@ -18,6 +18,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     private final Map<String, List<Symbol>> locals;
     private final List<String> imports;
     private final String superClass;
+    private final List<Symbol> fields;
 
     public JmmSymbolTable(String className,
                           List<String> methods,
@@ -25,7 +26,8 @@ public class JmmSymbolTable extends AJmmSymbolTable {
                           Map<String, Type> returnTypes,
                           Map<String, List<Symbol>> params,
                           Map<String, List<Symbol>> locals,
-                          String superClass) {
+                          String superClass,
+                          List<Symbol> fields) {
 
         this.className = className;
         this.methods = methods;
@@ -34,6 +36,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         this.locals = locals;
         this.imports = imports;
         this.superClass = superClass;
+        this.fields = fields;
 
     }
 
@@ -51,12 +54,13 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public String getSuper() {
-        return superClass != null ? superClass : "";
+        return superClass != null ? superClass : "UltraSuper";
     }
+
 
     @Override
     public List<Symbol> getFields() {
-        throw new NotImplementedException();
+        return fields;
     }
 
 
@@ -74,12 +78,12 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public List<Symbol> getParameters(String methodSignature) {
-        return params.get(methodSignature);
+        return params.getOrDefault(methodSignature, Collections.emptyList());
     }
 
     @Override
     public List<Symbol> getLocalVariables(String methodSignature) {
-        return locals.get(methodSignature);
+        return locals.getOrDefault(methodSignature, Collections.emptyList());
     }
 
     @Override
