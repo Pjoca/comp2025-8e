@@ -119,38 +119,35 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code;
     }
 
-
     private String visitMethodDecl(JmmNode node, Void unused) {
-
         StringBuilder code = new StringBuilder(".method ");
 
         boolean isPublic = node.getBoolean("isPublic", false);
-
         if (isPublic) {
             code.append("public ");
         }
 
-        // name
-        var name = node.get("name");
-        code.append(name);
+        // Set the method name in the JmmNode using TypeUtils
+        String methodName = node.get("name");
+        TypeUtils.setMethodName(node, methodName);  // Storing method name in the node
+
+        // Retrieve the method name from the JmmNode using TypeUtils
+        String retrievedMethodName = TypeUtils.getMethodName(node); // Fetching method name from the node
+        code.append(retrievedMethodName); // Using the retrieved method name
 
         // params
-        // TODO: Hardcoded for a single parameter, needs to be expanded
         var paramsCode = visit(node.getChild(1));
         code.append("(" + paramsCode + ")");
 
         // type
-        // TODO: Hardcoded for int, needs to be expanded
-        var retType = ".i32";
+        var retType = ".i32";  // Hardcoded return type for simplicity
         code.append(retType);
         code.append(L_BRACKET);
 
-
-        // rest of its children stmts
+        // Method body (statements)
         var stmtsCode = node.getChildren(STMT).stream()
                 .map(this::visit)
                 .collect(Collectors.joining("\n   ", "   ", ""));
-
         code.append(stmtsCode);
         code.append(R_BRACKET);
         code.append(NL);

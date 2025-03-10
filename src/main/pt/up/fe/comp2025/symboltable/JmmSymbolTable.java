@@ -37,14 +37,11 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         this.imports = imports;
         this.superClass = superClass;
         this.fields = fields;
-
     }
-
-
 
     @Override
     public List<String> getImports() {
-        return imports;
+        return List.copyOf(imports);
     }
 
     @Override
@@ -57,24 +54,20 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         return superClass != null ? superClass : "UltraSuper";
     }
 
-
     @Override
     public List<Symbol> getFields() {
-        return fields;
+        return List.copyOf(fields);
     }
-
 
     @Override
     public List<String> getMethods() {
-        return methods;
+        return List.copyOf(methods);
     }
-
 
     @Override
     public Type getReturnType(String methodSignature) {
         return returnTypes.getOrDefault(methodSignature, TypeUtils.newIntType());
     }
-
 
     @Override
     public List<Symbol> getParameters(String methodSignature) {
@@ -90,6 +83,4 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     public String toString() {
         return print();
     }
-
-
 }

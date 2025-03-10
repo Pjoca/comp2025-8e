@@ -6,10 +6,9 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 /**
- * Utility methods regarding types.
+ * Utility methods regarding types and method names.
  */
 public class TypeUtils {
-
 
     private final JmmSymbolTable table;
 
@@ -52,7 +51,6 @@ public class TypeUtils {
         }
     }
 
-
     /**
      * Gets the {@link Type} of an arbitrary expression.
      *
@@ -60,10 +58,37 @@ public class TypeUtils {
      * @return
      */
     public Type getExprType(JmmNode expr) {
-
         // TODO: Update when there are new types
         return new Type("int", false);
     }
 
+    /**
+     * Sets the method name on a method declaration node.
+     *
+     * @param methodNode The method node
+     * @param methodName The name of the method
+     */
+    public static void setMethodName(JmmNode methodNode, String methodName) {
+        if (methodNode == null) {
+            throw new IllegalArgumentException("Method node cannot be null");
+        }
 
+        // Set the name property for the method node
+        methodNode.put("name", methodName);
+    }
+
+    /**
+     * Gets the method name from a method declaration node.
+     *
+     * @param methodNode The method node
+     * @return The method name
+     */
+    public static String getMethodName(JmmNode methodNode) {
+        if (methodNode == null) {
+            throw new IllegalArgumentException("Method node cannot be null");
+        }
+
+        // Get the name property from the method node
+        return methodNode.get("name");
+    }
 }

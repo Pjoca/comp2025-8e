@@ -19,6 +19,7 @@ public enum Kind {
     VAR_DECL,
     TYPE,
     METHOD_DECL,
+    IMPORT_DECL,
     PARAM,
     STMT,
     ASSIGN_STMT,
@@ -26,7 +27,8 @@ public enum Kind {
     EXPR,
     BINARY_EXPR,
     INTEGER_LITERAL,
-    VAR_REF_EXPR;
+    VAR_REF_EXPR,
+    ID;
 
 
     private final String name;
