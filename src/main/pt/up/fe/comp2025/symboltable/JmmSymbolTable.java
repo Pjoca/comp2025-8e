@@ -51,7 +51,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public String getSuper() {
-        return superClass != null ? superClass : "UltraSuper";
+        return superClass;
     }
 
     @Override

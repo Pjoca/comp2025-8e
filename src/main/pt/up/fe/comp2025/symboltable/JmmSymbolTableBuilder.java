@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static pt.up.fe.comp2025.JavammLexer.EXTENDS;
 import static pt.up.fe.comp2025.ast.Kind.*;
 
 public class JmmSymbolTableBuilder {
@@ -43,12 +42,8 @@ public class JmmSymbolTableBuilder {
         String className = classDecl.get("name");
 
         String superClass = null;
-        var extendsNode = classDecl.getChildren().stream()
-                .filter(child -> child.getKind().equals(EXTENDS))
-                .findFirst();
-
-        if (extendsNode.isPresent()) {
-            superClass = extendsNode.get().get("name");
+        if(classDecl.hasAttribute("extended")) {
+            superClass = classDecl.get("extended");
         }
 
         var imports = buildImports(root);

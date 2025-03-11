@@ -27,7 +27,7 @@ THIS : 'this' ;
 
 INTEGER : [0-9]+ ;
 FLOAT_LITERAL : [0-9]+ '.' [0-9]+ ;
-ID : [a-zA-Z_][a-zA-Z_0-9]* ;
+ID : [$a-zA-Z_][$a-zA-Z_0-9]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 COMMENT : '//' ~[\r\n]* -> skip ;
@@ -42,7 +42,7 @@ importDecl
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS ID)?
+    : CLASS name=ID (EXTENDS extended=ID)?
         '{'
         varDecl*
         methodDecl*
@@ -50,7 +50,7 @@ classDecl
     ;
 
 varDecl
-    : type name=ID ';'
+    : type name=ID ';' #VarDeclStmt
     ;
 
 type
