@@ -69,12 +69,8 @@ methodDecl locals[boolean isPublic=false]
       '{' varDecl* stmt* '}'
     | (PUBLIC {$isPublic=true;})?
         type name=ID
-        '(' args? ')'
+        '(' (param (',' param)*)? ')'
         '{' varDecl* stmt* '}'
-    ;
-
-args
-    : param (',' param)*
     ;
 
 param

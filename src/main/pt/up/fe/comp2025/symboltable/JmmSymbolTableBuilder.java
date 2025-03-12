@@ -41,10 +41,7 @@ public class JmmSymbolTableBuilder {
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
 
-        String superClass = null;
-        if(classDecl.hasAttribute("extended")) {
-            superClass = classDecl.get("extended");
-        }
+        String superClass = classDecl.hasAttribute("extended") ? classDecl.get("extended") : null;
 
         var imports = buildImports(root);
         var fields = buildFields(classDecl);
