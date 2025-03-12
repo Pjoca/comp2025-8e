@@ -61,11 +61,11 @@ type
     | name= FLOAT          # floatType
     | name= STRING         # stringType
     | name= ID             # classType
-    | VOID                 # voidType
+    | name= VOID           # voidType
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})? STATIC VOID MAIN '(' STRING '[' ']' ID ')'
+    : (PUBLIC {$isPublic=true;})? STATIC type name=MAIN '(' STRING '[' ']' ID ')'
       '{' varDecl* stmt* '}'
     | (PUBLIC {$isPublic=true;})?
         type name=ID
