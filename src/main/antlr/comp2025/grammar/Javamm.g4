@@ -53,6 +53,13 @@ varDecl
     : type name=ID ';' #VarDeclStmt
     ;
 
+arrayInit
+    : '[' INTEGER (',' INTEGER)* ']' #IntArrayInitExpr
+    | '[' BOOLEAN (',' BOOLEAN)* ']' #BoolArrayInitExpr
+    | '[' FLOAT_LITERAL (',' FLOAT_LITERAL)* ']' #FloatArrayInitExpr
+    | '[' STRING (',' STRING)* ']' #StringArrayInitExpr
+    ;
+
 type
     : name= (BOOLEAN | INT | FLOAT | STRING) '[' ']'    # arrayType
     | name= (BOOLEAN | INT | FLOAT | STRING) '...'      # varargsType
@@ -99,7 +106,7 @@ expr
     | NEW INT '[' expr ']' #NewArrayExpr
     | NEW className=ID '(' ')' #NewObjectExpr
     | '(' expr ')' #ParenExpr
-    | '[' ( expr ( ',' expr )* )? ']' #ArrayInitExpr
+    | arrayInit #ArrayInitExpr
     | value=INTEGER #IntegerLiteral
     | value=FLOAT_LITERAL #FloatLiteral
     | value=TRUE #BooleanLiteral

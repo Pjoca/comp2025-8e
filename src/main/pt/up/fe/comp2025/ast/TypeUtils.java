@@ -57,6 +57,24 @@ public class TypeUtils {
                 yield table.getReturnType(methodName);
             }
             case "NewArrayExpr" -> new Type("int", true);
+
+            case "ArrayInitExpr" -> {
+                if (expr.getNumChildren() == 0) {
+                    yield new Type("int", true); // Assume empty array defaults to int[]
+                }
+                // Get the type of the first element
+                Type firstType = getExprType(expr.getChild(0));
+                // Check if all elements have the same type
+                for (int i = 1; i < expr.getNumChildren(); i++) {
+                    Type elemType = getExprType(expr.getChild(i));
+                    if (!elemType.equals(firstType)) {
+                        throw new RuntimeException("Array elements have different types: expected "
+                                + firstType.getName() + " but found " + elemType.getName());
+                    }
+                }
+                yield new Type(firstType.getName(), true);
+            }
+
             case "NewObjectExpr" -> new Type(expr.get("className"), false);
             default -> new Type("unkown", false);
         };
