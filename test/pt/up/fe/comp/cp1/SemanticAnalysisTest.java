@@ -82,10 +82,12 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void intInIfCondition() {
+    public void intInIfCondition() { // ESTE TESTE PASSA MAS AS CONDIÇOES APARECEM COMO unkown
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntInIfCondition.jmm"));
         TestUtils.mustFail(result);
     }
+
+//ADICIONAR TESTE PARA O WHILE IGUAL A ESTRUTURA DO DE CIMA
 
     @Test
     public void arrayInWhileCondition() {

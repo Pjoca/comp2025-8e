@@ -19,6 +19,7 @@ public class TypeChecking extends AnalysisVisitor {
         addVisit(Kind.BINARY_EXPR, this::visitBinaryExpr);
         addVisit(Kind.ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
         addVisit(Kind.ASSIGN_STMT, this::visitAssignment);
+        addVisit(Kind.IF_STMT, this::visitConditionalExpr);
     }
 
     private Void visitBinaryExpr(JmmNode node, SymbolTable table) {
@@ -66,4 +67,15 @@ public class TypeChecking extends AnalysisVisitor {
         }
         return null;
     }
+
+    private Void visitConditionalExpr(JmmNode node, SymbolTable table) {
+        String conditionType = TypeUtils.getExprType(node.getChild(0)).getName();
+
+        if (!conditionType.equals("boolean")) {
+            addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                    "Condition must be of type boolean, but found: " + conditionType, null));
+        }
+        return null;
+    }
+
 }

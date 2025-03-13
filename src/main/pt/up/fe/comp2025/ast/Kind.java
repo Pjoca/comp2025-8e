@@ -31,7 +31,8 @@ public enum Kind {
     VAR_REF_EXPR,
     ARRAY_ACCESS_EXPR,
     ARRAY_ASSIGN_STMT,
-    ID;
+    ID,
+    IF_STMT;
 
 
     private final String name;

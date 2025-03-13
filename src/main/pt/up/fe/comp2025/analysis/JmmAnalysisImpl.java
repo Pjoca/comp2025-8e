@@ -21,7 +21,6 @@ import java.util.List;
  */
 public class JmmAnalysisImpl implements JmmAnalysis {
 
-
     /**
      * Analysis passes that will be applied to the AST.
      *
