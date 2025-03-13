@@ -18,7 +18,7 @@ public class TypeChecking extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(Kind.BINARY_EXPR, this::visitBinaryExpr);
         addVisit(Kind.ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
-        //addVisit(Kind.ASSIGN_STMT, this::visitAssignment);
+        addVisit(Kind.ASSIGN_STMT, this::visitAssignment);
     }
 
     private Void visitBinaryExpr(JmmNode node, SymbolTable table) {
