@@ -20,7 +20,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void classNotImported() {
+    public void classNotImported() {        // INCORRECT
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ClassNotImported.jmm"));
         TestUtils.mustFail(result);
         System.out.println(result.getReports());
@@ -51,7 +51,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void arrayIndexNotInt() {
+    public void arrayIndexNotInt() {        // 1o Erro INCORRECT
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayIndexNotInt.jmm"));
         TestUtils.mustFail(result);
     }
@@ -116,7 +116,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void incompatibleArguments() {
+    public void incompatibleArguments() {       // INCORRECT
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IncompatibleArguments.jmm"));
         TestUtils.mustFail(result);
@@ -124,7 +124,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void incompatibleReturn() {
+    public void incompatibleReturn() {        // INCORRECT
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IncompatibleReturn.jmm"));
         TestUtils.mustFail(result);
@@ -146,7 +146,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void varargsWrong() {
+    public void varargsWrong() {        // INCORRECT
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/VarargsWrong.jmm"));
         TestUtils.mustFail(result);

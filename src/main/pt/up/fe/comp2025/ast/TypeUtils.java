@@ -2,6 +2,7 @@ package pt.up.fe.comp2025.ast;
 
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
@@ -10,10 +11,10 @@ import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
  */
 public class TypeUtils {
 
-    private static JmmSymbolTable table = null;
+    private final JmmSymbolTable table;
 
     public TypeUtils(SymbolTable table) {
-        TypeUtils.table = (JmmSymbolTable) table;
+        this.table = (JmmSymbolTable) table;
     }
 
     public static Type newIntType() {
@@ -45,28 +46,39 @@ public class TypeUtils {
      * @param expr
      * @return
      */
-    public static Type getExprType(JmmNode expr) {
+    public Type getExprType(JmmNode expr) {
+        // manter por agora, porque da erro no Ollir se remover
+        return new Type("int", false);
+    }
+
+    public static Type getExprType(JmmNode expr, JmmSymbolTable table) {
         return switch (expr.getKind()) {
-            case "IntegerLiteral", "ArrayAccessExpr" -> new Type("int", false);
+            case "IntegerLiteral" -> new Type("int", false);
+            case "FloatLiteral" -> new Type("float", false);
             case "BooleanLiteral" -> new Type("boolean", false);
-            //case "VarRefExpr":
-            //    return table.getVariableType(expr.get("name"));
-            case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChild(0));
+            case "ArrayAccessExpr" -> new Type("int", false); // Arrays store int
+            case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChildren().get(0), table);
             case "MethodCallExpr" -> {
                 String methodName = expr.get("methodName");
                 yield table.getReturnType(methodName);
             }
             case "NewArrayExpr" -> new Type("int", true);
-
+            case "NewObjectExpr" -> new Type(expr.get("className"), false);
+            case "VarRefExpr" -> {
+                String varName = expr.get("name");
+                Type varType = getVariableType(varName, table);
+                yield varType != null ? varType : new Type("unknown", false);
+            }
+            case "ThisExpr" -> new Type(table.getClassName(), false);
             case "ArrayInitExpr" -> {
                 if (expr.getNumChildren() == 0) {
                     yield new Type("int", true); // Assume empty array defaults to int[]
                 }
                 // Get the type of the first element
-                Type firstType = getExprType(expr.getChild(0));
+                Type firstType = getExprType(expr.getChild(0), table);
                 // Check if all elements have the same type
                 for (int i = 1; i < expr.getNumChildren(); i++) {
-                    Type elemType = getExprType(expr.getChild(i));
+                    Type elemType = getExprType(expr.getChild(i), table);
                     if (!elemType.equals(firstType)) {
                         throw new RuntimeException("Array elements have different types: expected "
                                 + firstType.getName() + " but found " + elemType.getName());
@@ -74,10 +86,35 @@ public class TypeUtils {
                 }
                 yield new Type(firstType.getName(), true);
             }
-
-            case "NewObjectExpr" -> new Type(expr.get("className"), false);
-            default -> new Type("unkown", false);
+            default -> new Type("unknown", false);
         };
+    }
+
+    /**
+     * Auxiliary function to get the Var Type from the Symbol Table
+     * @param varName
+     * @param table
+     * @return
+     */
+    private static Type getVariableType(String varName, JmmSymbolTable table) {
+        for (Symbol field : table.getFields()) {
+            if (field.getName().equals(varName)) {
+                return field.getType();
+            }
+        }
+        for (String method : table.getMethods()) {
+            for (Symbol param : table.getParameters(method)) {
+                if (param.getName().equals(varName)) {
+                    return param.getType();
+                }
+            }
+            for (Symbol local : table.getLocalVariables(method)) {
+                if (local.getName().equals(varName)) {
+                    return local.getType();
+                }
+            }
+        }
+        return null;
     }
 
     /**

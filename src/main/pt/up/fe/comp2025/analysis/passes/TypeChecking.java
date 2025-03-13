@@ -7,6 +7,7 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
+import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 import pt.up.fe.specs.util.SpecsCheck;
 
 /**
@@ -24,8 +25,8 @@ public class TypeChecking extends AnalysisVisitor {
 
     private Void visitBinaryExpr(JmmNode node, SymbolTable table) {
         String operator = node.get("op");
-        String leftType = TypeUtils.getExprType(node.getChild(0)).getName();
-        String rightType = TypeUtils.getExprType(node.getChild(1)).getName();
+        String leftType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table).getName();
+        String rightType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table).getName();
 
         if (operator.equals("+") || operator.equals("-") || operator.equals("*") || operator.equals("/")) {
             if (!leftType.equals("int") || !rightType.equals("int")) {
@@ -43,8 +44,8 @@ public class TypeChecking extends AnalysisVisitor {
     }
 
     private Void visitArrayAccessExpr(JmmNode node, SymbolTable table) {
-        String arrayType = TypeUtils.getExprType(node.getChild(0)).getName();
-        String indexType = TypeUtils.getExprType(node.getChild(1)).getName();
+        String arrayType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table).getName();
+        String indexType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table).getName();
 
         if (!arrayType.equals("int[]")) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
@@ -58,8 +59,8 @@ public class TypeChecking extends AnalysisVisitor {
     }
 
     private Void visitAssignment(JmmNode node, SymbolTable table) {
-        String varType = TypeUtils.getExprType(node.getChild(0)).getName();
-        String valueType = TypeUtils.getExprType(node.getChild(1)).getName();
+        String varType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table).getName();
+        String valueType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table).getName();
 
         if (!varType.equals(valueType)) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
@@ -69,7 +70,7 @@ public class TypeChecking extends AnalysisVisitor {
     }
 
     private Void visitConditionalExpr(JmmNode node, SymbolTable table) {
-        String conditionType = TypeUtils.getExprType(node.getChild(0)).getName();
+        String conditionType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table).getName();
 
         if (!conditionType.equals("boolean")) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
