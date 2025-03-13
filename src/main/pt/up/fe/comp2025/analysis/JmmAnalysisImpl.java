@@ -25,11 +25,14 @@ public class JmmAnalysisImpl implements JmmAnalysis {
     /**
      * Analysis passes that will be applied to the AST.
      *
-     * @param table
-     * @return
+     * @param table The symbol table containing relevant information for analysis
+     * @return A list of analysis visitors that will be executed
      */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
-        return List.of(new UndeclaredVariable());
+        return List.of(
+                new UndeclaredVariable(),
+                new TypeChecking()      // (+added)
+        );
     }
 
     @Override

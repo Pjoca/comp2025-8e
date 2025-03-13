@@ -10,10 +10,10 @@ import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
  */
 public class TypeUtils {
 
-    private final JmmSymbolTable table;
+    private static JmmSymbolTable table = null;
 
     public TypeUtils(SymbolTable table) {
-        this.table = (JmmSymbolTable) table;
+        TypeUtils.table = (JmmSymbolTable) table;
     }
 
     public static Type newIntType() {
@@ -45,9 +45,21 @@ public class TypeUtils {
      * @param expr
      * @return
      */
-    public Type getExprType(JmmNode expr) {
-        // TODO: Update when there are new types
-        return new Type("int", false);
+    public static Type getExprType(JmmNode expr) {
+        return switch (expr.getKind()) {
+            case "IntegerLiteral", "ArrayAccessExpr" -> new Type("int", false);
+            case "BooleanLiteral" -> new Type("boolean", false);
+            //case "VarRefExpr":
+            //    return table.getVariableType(expr.get("name"));
+            case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChild(0));
+            case "MethodCallExpr" -> {
+                String methodName = expr.get("methodName");
+                yield table.getReturnType(methodName);
+            }
+            case "NewArrayExpr" -> new Type("int", true);
+            case "NewObjectExpr" -> new Type(expr.get("className"), false);
+            default -> new Type("unkown", false);
+        };
     }
 
     /**
