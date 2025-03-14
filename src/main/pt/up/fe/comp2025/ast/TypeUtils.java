@@ -56,45 +56,69 @@ public class TypeUtils {
             case "IntegerLiteral" -> new Type("int", false);
             case "FloatLiteral" -> new Type("float", false);
             case "BooleanLiteral" -> new Type("boolean", false);
-            case "ArrayAccessExpr" -> new Type("int", false); // Arrays store int
-            case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChildren().get(0), table);
+            case "ArrayAccessExpr" -> new Type("int", false);
+            case "NewArrayExpr" -> new Type("int", true);
+            case "NewObjectExpr" -> new Type(expr.get("className"), false);
+            case "ThisExpr" -> new Type(table.getClassName(), false);
+            case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChild(0), table);
             case "MethodCallExpr" -> {
                 String methodName = expr.get("methodName");
                 yield table.getReturnType(methodName);
             }
-            case "NewArrayExpr" -> new Type("int", true);
-            case "NewObjectExpr" -> new Type(expr.get("className"), false);
             case "VarRefExpr" -> {
                 String varName = expr.get("name");
                 Type varType = getVariableType(varName, table);
                 yield varType != null ? varType : new Type("unknown", false);
             }
-            case "ThisExpr" -> new Type(table.getClassName(), false);
-            case "ArrayInitExpr" -> {
-                if (expr.getNumChildren() == 0) {
-                    yield new Type("int", true); // Assume empty array defaults to int[]
-                }
-                // Get the type of the first element
-                Type firstType = getExprType(expr.getChild(0), table);
-                // Check if all elements have the same type
-                for (int i = 1; i < expr.getNumChildren(); i++) {
-                    Type elemType = getExprType(expr.getChild(i), table);
-                    if (!elemType.equals(firstType)) {
-                        throw new RuntimeException("Array elements have different types: expected "
-                                + firstType.getName() + " but found " + elemType.getName());
-                    }
-                }
-                yield new Type(firstType.getName(), true);
-            }
+            case "ArrayInitExpr" -> handleArrayInitExpr(expr, table);
+            case "BinaryExpr" -> handleBinaryExpr(expr, table);
             default -> new Type("unknown", false);
         };
     }
 
     /**
-     * Auxiliary function to get the Var Type from the Symbol Table
-     * @param varName
-     * @param table
-     * @return
+     * Handles type inference for BinaryExpr.
+     */
+    private static Type handleBinaryExpr(JmmNode expr, JmmSymbolTable table) {
+        Type leftType = getExprType(expr.getChild(0), table);
+        Type rightType = getExprType(expr.getChild(1), table);
+        String operator = expr.get("op");
+
+        if (operator.matches("[-+*/]")) {
+            if (leftType.getName().equals("int") && rightType.getName().equals("int")) {
+                return new Type("int", false);
+            }
+        } else if (operator.matches("[<>=!]=?|&&|\\|\\|")) {
+            if (leftType.getName().equals("int") && rightType.getName().equals("int") ||
+                    leftType.getName().equals("boolean") && rightType.getName().equals("boolean")) {
+                return new Type("boolean", false);
+            }
+        }
+
+        return new Type("unknown", false);
+    }
+
+    /**
+     * Handles type inference for ArrayInitExpr.
+     */
+    private static Type handleArrayInitExpr(JmmNode expr, JmmSymbolTable table) {
+        if (expr.getNumChildren() == 0) {
+            return new Type("int", true); // Assume empty array defaults to int[]
+        }
+
+        Type firstType = getExprType(expr.getChild(0), table);
+        for (int i = 1; i < expr.getNumChildren(); i++) {
+            Type elemType = getExprType(expr.getChild(i), table);
+            if (!elemType.equals(firstType)) {
+                throw new RuntimeException("Array elements have different types: expected "
+                        + firstType.getName() + " but found " + elemType.getName());
+            }
+        }
+        return new Type(firstType.getName(), true);
+    }
+
+    /**
+     * Retrieves the type of a variable from the symbol table.
      */
     private static Type getVariableType(String varName, JmmSymbolTable table) {
         for (Symbol field : table.getFields()) {

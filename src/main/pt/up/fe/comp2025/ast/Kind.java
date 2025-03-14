@@ -22,6 +22,7 @@ public enum Kind {
     IMPORT_DECL,
     PARAM,
     STMT,
+    IMPORT_STMT,
     ASSIGN_STMT,
     RETURN_STMT,
     EXPR,
@@ -31,8 +32,11 @@ public enum Kind {
     VAR_REF_EXPR,
     ARRAY_ACCESS_EXPR,
     ARRAY_ASSIGN_STMT,
+    METHOD_CALL_EXPR,
     ID,
-    IF_STMT;
+    IF_STMT,
+    WHILE_STMT,
+    NEW_OBJECT_EXPR,;
 
 
     private final String name;

@@ -38,7 +38,7 @@ program
     ;
 
 importDecl
-    : IMPORT id=ID ('.' ID)* ';'
+    : IMPORT name=ID ('.' subname=ID)* ';'    #ImportStmt
     ;
 
 classDecl

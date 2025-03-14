@@ -20,7 +20,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void classNotImported() {        // INCORRECT
+    public void classNotImported() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ClassNotImported.jmm"));
         TestUtils.mustFail(result);
         System.out.println(result.getReports());
@@ -51,7 +51,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void arrayIndexNotInt() {        // 1o Erro INCORRECT
+    public void arrayIndexNotInt() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayIndexNotInt.jmm"));
         TestUtils.mustFail(result);
     }
@@ -82,7 +82,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void intInIfCondition() { // ESTE TESTE PASSA MAS AS CONDIÇOES APARECEM COMO unkown
+    public void intInIfCondition() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntInIfCondition.jmm"));
         TestUtils.mustFail(result);
     }

@@ -100,11 +100,15 @@ public class JmmSymbolTableBuilder {
     }
 
     private List<String> buildImports(JmmNode root) {
-        return root.getChildren("ImportDecl").stream()
-                .map(importDecl -> String.join(".",
-                        importDecl.getChildren("ID").stream()
-                                .map(id -> id.get("value"))
-                                .toList()))
-                .toList();
+        List<String> importsList = new ArrayList<>();
+        for (JmmNode node : root.getChildren(IMPORT_STMT)) {
+            List<String> importParts = new ArrayList<>();
+            importParts.add(node.get("name"));
+            for (JmmNode subNode : node.getChildren(ID)) {
+                importParts.add(subNode.get("subname"));
+            }
+            importsList.add(String.join(".", importParts));
+        }
+        return importsList;
     }
 }
