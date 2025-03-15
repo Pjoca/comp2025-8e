@@ -61,20 +61,20 @@ public class TypeUtils {
             case "NewObjectExpr" -> new Type(expr.get("className"), false);
             case "ThisExpr" -> new Type(table.getClassName(), false);
             case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChild(0), table);
-            case "MethodCallExpr" -> {
-                String methodName = expr.get("methodName");
-                yield table.getReturnType(methodName);
-            }
+            case "MethodCallExpr" -> table.getReturnType(expr.get("methodName"));
             case "VarRefExpr" -> {
-                String varName = expr.get("name");
-                Type varType = getVariableType(varName, table);
+                Type varType = getVariableType(expr.get("name"), table);
                 yield varType != null ? varType : new Type("unknown", false);
             }
-            case "ArrayInitExpr" -> handleArrayInitExpr(expr, table);
-            case "BinaryExpr" -> handleBinaryExpr(expr, table);
+            case "ArrayInitExpr", "IntArrayInitExpr" -> new Type("int", true);
+            case "BoolArrayInitExpr" -> new Type("boolean", true);
+            case "FloatArrayInitExpr" -> new Type("float", true);
+            case "StringArrayInitExpr" -> new Type("String", true);
             default -> new Type("unknown", false);
         };
     }
+
+
 
     /**
      * Handles type inference for BinaryExpr.
