@@ -70,6 +70,7 @@ public class TypeUtils {
             case "BoolArrayInitExpr" -> new Type("boolean", true);
             case "FloatArrayInitExpr" -> new Type("float", true);
             case "StringArrayInitExpr" -> new Type("String", true);
+            case "BinaryExpr" -> handleBinaryExpr(expr, table);
             default -> new Type("unknown", false);
         };
     }
