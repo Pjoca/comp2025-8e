@@ -87,7 +87,6 @@ public class SemanticAnalysisTest {
         TestUtils.mustFail(result);
     }
 
-//ADICIONAR TESTE PARA O WHILE IGUAL A ESTRUTURA DO DE CIMA
 
     @Test
     public void arrayInWhileCondition() {
@@ -176,5 +175,24 @@ public class SemanticAnalysisTest {
         System.out.println(result.getReports());
     }
 
+    // ==========================
+    //        NOVOS TESTES
+    // ==========================
+    @Test
+    public void intInWhileCondition() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntInWhileCondition.jmm"));
+        TestUtils.mustFail(result);
+    }
 
+    @Test
+    public void useVarBeforeDeclaration() { // VARIABLE Y DOES NOT EXIST
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/UseVarBeforeDeclaration.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void assignIncompatibleType() { //PRECISO DE CORRIGIR ESTE TESTE -> REPORTS NAO ESTAO A DAR BEM
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignIncompatibleType.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

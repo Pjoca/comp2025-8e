@@ -10,6 +10,9 @@ import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 /**
  * Checks for type errors in expressions.
  */
@@ -22,6 +25,7 @@ public class TypeAnalysis extends AnalysisVisitor {
         addVisit(Kind.ASSIGN_STMT, this::visitAssignment);
         addVisit(Kind.IF_STMT, this::visitConditionalExpr);
         addVisit(Kind.WHILE_STMT, this::visitLoopExpr);
+        //addVisit(Kind.METHOD_CALL_EXPR, this::visitMethodCall); -> Funçao para varargs
     }
 
     private Void visitBinaryExpr(JmmNode node, SymbolTable table) {
@@ -64,6 +68,11 @@ public class TypeAnalysis extends AnalysisVisitor {
         Type varType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
         Type valueType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table);
 
+        if (varType.getName().equals("int") && varType.isArray()
+                && valueType.getName().equals("int") && !valueType.isArray()) {
+            return null;
+        }
+
         if (!varType.getName().equals(valueType.getName()) || varType.isArray() != valueType.isArray()) {
             if(!varType.getName().equals(table.getSuper()) && !table.getImports().contains(valueType.getName())) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
@@ -88,9 +97,10 @@ public class TypeAnalysis extends AnalysisVisitor {
 
         if (!conditionType.getName().equals("boolean") || conditionType.isArray()) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                    "While condition must be of type boolean, but found: " + conditionType.getName(), null));
+                    "While condition must be of type boolean, but found: ->" + conditionType.getName(), null));
         }
         return null;
     }
+
 
 }

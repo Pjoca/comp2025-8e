@@ -89,9 +89,14 @@ public class TypeUtils {
             if (leftType.getName().equals("int") && rightType.getName().equals("int")) {
                 return new Type("int", false);
             }
-        } else if (operator.matches("[<>=!]=?|&&|\\|\\|")) {
-            if (leftType.getName().equals("int") && rightType.getName().equals("int") ||
-                    leftType.getName().equals("boolean") && rightType.getName().equals("boolean")) {
+        } else if (operator.matches("&&|\\|\\|")) { // Logical operators
+            if (leftType.getName().equals("boolean") && rightType.getName().equals("boolean")) {
+                return new Type("boolean", false);
+            }
+        } else if (operator.matches("[<>=!]=?")) { // Relational operators
+            if (leftType.getName().equals("int") && rightType.getName().equals("int")) {
+                return new Type("boolean", false);
+            } else if (leftType.getName().equals("boolean") && rightType.getName().equals("boolean")) {
                 return new Type("boolean", false);
             }
         }

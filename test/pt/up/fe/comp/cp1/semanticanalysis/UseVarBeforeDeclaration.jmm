@@ -1,0 +1,10 @@
+class IntInIfCondition {
+
+    public static void main(String[] args) {
+
+    }
+
+    public int foo() {
+        y = 2;
+    }
+}
