@@ -33,16 +33,20 @@ public class TypeAnalysis extends AnalysisVisitor {
         Type leftType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
         Type rightType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table);
 
+        if (leftType.isArray() || rightType.isArray()) {
+            addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                    "Invalid use of operator '" + operator + "' on arrays.", null));
+        }
+
         if (operator.equals("+") || operator.equals("-") || operator.equals("*") || operator.equals("/")) {
-            if (!leftType.getName().equals("int") || !rightType.getName().equals("int")
-                    || leftType.isArray() || rightType.isArray()) {
+            if (!leftType.getName().equals("int") || !rightType.getName().equals("int")) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                        "Invalid operands for operator '" + operator + "': " + leftType + " and " + rightType, null));
+                        "Invalid operands for operator '" + operator + "': " + leftType.getName() + " and " + rightType.getName(), null));
             }
         } else if (operator.equals("&&") || operator.equals("||")) {
             if (!leftType.getName().equals("boolean") || !rightType.getName().equals("boolean")) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                        "Logical operators require boolean operands, but found: " + leftType + " and " + rightType, null));
+                        "Logical operators require boolean operands, but found: " + leftType.getName() + " and " + rightType.getName(), null));
             }
         }
 
@@ -53,9 +57,9 @@ public class TypeAnalysis extends AnalysisVisitor {
         Type arrayType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
         Type indexType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table);
 
-        if (!arrayType.isArray()) {
+        if (!arrayType.isArray() && !arrayType.hasAttribute("VarArgsType")) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                    "Cannot index type '" + arrayType + "', expected an array.", null));
+                    "Cannot index type '" + arrayType.getName() + "', expected an array.", null));
         }
         if (!indexType.getName().equals("int")) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
@@ -76,7 +80,7 @@ public class TypeAnalysis extends AnalysisVisitor {
         if (!varType.getName().equals(valueType.getName()) || varType.isArray() != valueType.isArray()) {
             if(!varType.getName().equals(table.getSuper()) && !table.getImports().contains(valueType.getName())) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                        "Type mismatch in assignment: cannot assign '" + valueType + "' to '" + varType + "'.", null));
+                        "Type mismatch in assignment: cannot assign '" + valueType.getName() + "' to '" + varType.getName() + "'.", null));
             }
         }
         return null;
@@ -97,10 +101,8 @@ public class TypeAnalysis extends AnalysisVisitor {
 
         if (!conditionType.getName().equals("boolean") || conditionType.isArray()) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                    "While condition must be of type boolean, but found: ->" + conditionType.getName(), null));
+                    "While condition must be of type boolean, but found: " + conditionType.getName(), null));
         }
         return null;
     }
-
-
 }

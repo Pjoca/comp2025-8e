@@ -115,7 +115,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void incompatibleArguments() {       // INCORRECT
+    public void incompatibleArguments() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IncompatibleArguments.jmm"));
         TestUtils.mustFail(result);
@@ -145,7 +145,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void varargsWrong() {        // INCORRECT
+    public void varargsWrong() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/VarargsWrong.jmm"));
         TestUtils.mustFail(result);

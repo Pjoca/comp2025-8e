@@ -37,7 +37,12 @@ public class TypeUtils {
         boolean isArray = typeNode.getKind().equals("ArrayType");
         String name = typeNode.get("name");
 
-        return new Type(name, isArray);
+        Type type = new Type(name, isArray);
+        if (typeNode.getKind().equals("VarargsType")) {
+            type.put("VarArgsType", "true");
+        }
+
+        return type;
     }
 
     /**
@@ -63,7 +68,8 @@ public class TypeUtils {
             case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChild(0), table);
             case "MethodCallExpr" -> table.getReturnType(expr.get("methodName"));
             case "VarRefExpr" -> {
-                Type varType = getVariableType(expr.get("name"), table);
+                String currentMethod = findCurrentMethod(expr);
+                Type varType = getVariableType(expr.get("name"), currentMethod, table);
                 yield varType != null ? varType : new Type("unknown", false);
             }
             case "ArrayInitExpr", "IntArrayInitExpr" -> new Type("int", true);
@@ -74,8 +80,6 @@ public class TypeUtils {
             default -> new Type("unknown", false);
         };
     }
-
-
 
     /**
      * Handles type inference for BinaryExpr.
@@ -126,26 +130,39 @@ public class TypeUtils {
     /**
      * Retrieves the type of a variable from the symbol table.
      */
-    private static Type getVariableType(String varName, JmmSymbolTable table) {
+    private static Type getVariableType(String varName, String currentMethod, JmmSymbolTable table) {
+        for (Symbol local : table.getLocalVariables(currentMethod)) {
+            if (local.getName().equals(varName)) {
+                return local.getType();
+            }
+        }
+
+        for (Symbol param : table.getParameters(currentMethod)) {
+            if (param.getName().equals(varName)) {
+                return param.getType();
+            }
+        }
+
         for (Symbol field : table.getFields()) {
             if (field.getName().equals(varName)) {
                 return field.getType();
             }
         }
-        for (String method : table.getMethods()) {
-            for (Symbol param : table.getParameters(method)) {
-                if (param.getName().equals(varName)) {
-                    return param.getType();
-                }
+
+        return null;
+    }
+
+    private static String findCurrentMethod(JmmNode node) {
+        while (node != null) {
+            if (node.getKind().equals("MethodDecl")) {
+                return node.get("name");
             }
-            for (Symbol local : table.getLocalVariables(method)) {
-                if (local.getName().equals(varName)) {
-                    return local.getType();
-                }
-            }
+            node = node.getParent();
         }
         return null;
     }
+
+
 
     /**
      * Sets the method name on a method declaration node.

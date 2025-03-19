@@ -107,10 +107,10 @@ expr
     | NEW className=ID '(' ')' #NewObjectExpr
     | '(' expr ')' #ParenExpr
     | arrayInit #ArrayInitExpr
+    | THIS #ThisExpr
     | value=INTEGER #IntegerLiteral
     | value=FLOAT_LITERAL #FloatLiteral
     | value=TRUE #BooleanLiteral
     | value=FALSE #BooleanLiteral
     | name=ID #VarRefExpr
-    | THIS #ThisExpr
     ;
