@@ -50,8 +50,10 @@ classDecl
     ;
 
 varDecl
-    : type name=ID ';' #VarDeclStmt
+    : type name=ID ('=' expr)? ';' #VarDeclStmt
     ;
+
+
 
 arrayInit
     : '[' INTEGER (',' INTEGER)* ']' #IntArrayInitExpr

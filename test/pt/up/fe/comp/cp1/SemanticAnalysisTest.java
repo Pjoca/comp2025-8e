@@ -191,8 +191,9 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void assignIncompatibleType() { //PRECISO DE CORRIGIR ESTE TESTE -> REPORTS NAO ESTAO A DAR BEM
+    public void assignIncompatibleType() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignIncompatibleType.jmm"));
         TestUtils.mustFail(result);
     }
+
 }

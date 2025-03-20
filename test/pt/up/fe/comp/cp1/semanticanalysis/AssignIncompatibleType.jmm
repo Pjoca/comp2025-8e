@@ -6,6 +6,8 @@ class IntInIfCondition {
 
     public int foo() {
         boolean x = true;
+        int y = 3;
+        y = false;
         return 0;
     }
 }
