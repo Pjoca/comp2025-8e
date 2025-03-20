@@ -1,0 +1,7 @@
+class Test {
+    static int x = 10;
+
+    void myMethod() {
+        int y = x;  // Tentando acessar o atributo estático sem usar o nome da classe
+    }
+}

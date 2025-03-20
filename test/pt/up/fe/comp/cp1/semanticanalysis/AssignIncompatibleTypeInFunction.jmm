@@ -1,0 +1,5 @@
+class Test {
+    void myMethod(int x) {
+        String y = x;  // Tipo incompatível: atribuir int a String
+    }
+}

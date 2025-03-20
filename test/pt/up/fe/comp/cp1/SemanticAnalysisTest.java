@@ -196,4 +196,27 @@ public class SemanticAnalysisTest {
         TestUtils.mustFail(result);
     }
 
+    @Test
+    public void accessInstanceVariableWithoutThis() { // VER O TESTE -> Deve ser permitido sem necessidade de 'this'
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AccessInstanceVariableWithoutThis.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void returnTypeWrong() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ReturnTypeWrong.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void assignIncompatibleTypeInFunction() { // TAMOS A ASSOCIAR UMA STRING A UM INT QUE VEM DA FUBNÇAO -> VER ONDE ESTA O PROBLEMA
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignIncompatibleTypeInFunction.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void accessStaticVariableWithoutClass() { // VERIFICAR ESTE TESTE -> NAO ME PARECE QUE ESTEJA A DAR ERRADO PELOS MOTIVOS CORRETOS -> DEVERIA SER POR TENTARMOS ACEDER AO ATRIBUTO ESTATICO SEM O NOME DA CLASSE
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AccessStaticVariableWithoutClass.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

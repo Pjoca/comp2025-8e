@@ -1,0 +1,12 @@
+class Test {
+    int x;
+
+    public void foo() {
+        x = 10; // Deve ser permitido sem necessidade de 'this'
+    }
+
+    public static void main(String[] args) {
+        Test obj = new Test();
+        obj.foo();
+    }
+}
