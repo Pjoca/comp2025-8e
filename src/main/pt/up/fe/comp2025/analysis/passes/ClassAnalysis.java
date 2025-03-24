@@ -153,6 +153,9 @@ public class ClassAnalysis extends AnalysisVisitor {
         if (paramType.getName().equals("boolean") && argType.getName().equals("int")) {
             return false; // Evita passar `boolean` como `int`
         }
+        if (paramType.getName().equals("float") && argType.getName().equals("int")) {
+            return true;
+        }
         return false;
     }
 

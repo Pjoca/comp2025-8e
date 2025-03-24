@@ -39,10 +39,12 @@ public class TypeAnalysis extends AnalysisVisitor {
         }
 
         if (operator.equals("+") || operator.equals("-") || operator.equals("*") || operator.equals("/")) {
-            if (!leftType.getName().equals("int") || !rightType.getName().equals("int")) {
+            if ((!leftType.getName().equals("int") && !leftType.getName().equals("float")) ||
+                    (!rightType.getName().equals("int") && !rightType.getName().equals("float"))) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
                         "Invalid operands for operator '" + operator + "': " + leftType.getName() + " and " + rightType.getName(), null));
             }
+
         } else if (operator.equals("&&") || operator.equals("||")) {
             if (!leftType.getName().equals("boolean") || !rightType.getName().equals("boolean")) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
@@ -72,19 +74,27 @@ public class TypeAnalysis extends AnalysisVisitor {
         Type varType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
         Type valueType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table);
 
+        // Allow assignment of int to int[]
         if (varType.getName().equals("int") && varType.isArray()
                 && valueType.getName().equals("int") && !valueType.isArray()) {
             return null;
         }
 
+        // Allow implicit conversion from int to float
+        if (varType.getName().equals("float") && valueType.getName().equals("int")) {
+            return null;  // Implicitly allow int to float conversion
+        }
+
+        // General type mismatch check
         if (!varType.getName().equals(valueType.getName()) || varType.isArray() != valueType.isArray()) {
-            if(!varType.getName().equals(table.getSuper()) && !table.getImports().contains(valueType.getName())) {
+            if (!varType.getName().equals(table.getSuper()) && !table.getImports().contains(valueType.getName())) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
                         "Type mismatch in assignment: cannot assign '" + valueType.getName() + "' to '" + varType.getName() + "'.", null));
             }
         }
         return null;
     }
+
 
     private Void visitConditionalExpr(JmmNode node, SymbolTable table) {
         Type conditionType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);

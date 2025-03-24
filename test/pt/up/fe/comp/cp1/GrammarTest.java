@@ -52,6 +52,11 @@ public class GrammarTest {
     }
 
     @Test
+    public void testVarDeclFloat() {
+        TestUtils.parseVerbose("float x;", VAR_DECL);
+    }
+
+    @Test
     public void testMainMethodEmpty() {
         TestUtils.parseVerbose("static void main(String[] args) {}", MAIN_METHOD);
     }
@@ -66,6 +71,11 @@ public class GrammarTest {
     public void testInstanceMethodVarargs() {
         TestUtils.parseVerbose("int foo(int... ints) {return 0;}",
                 INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testInstanceMethodMixedArgs() {
+        TestUtils.parseVerbose("float mix(int a, float b) { return a + b; }", INSTANCE_METHOD);
     }
 
     @Test
@@ -134,6 +144,11 @@ public class GrammarTest {
     }
 
     @Test
+    public void testExprFloatLiteral() {
+        TestUtils.parseVerbose("10.5", EXPRESSION);
+    }
+
+    @Test
     public void testExprParen() {
         TestUtils.parseVerbose("(10)", EXPRESSION);
     }
@@ -199,8 +214,18 @@ public class GrammarTest {
     }
 
     @Test
+    public void testExprFloatMultiplication() {
+        TestUtils.parseVerbose("2.0 * 3.5", EXPRESSION);
+    }
+
+    @Test
     public void testExprDiv() {
         TestUtils.parseVerbose("2 / 3", EXPRESSION);
+    }
+
+    @Test
+    public void testExprFloatDivision() {
+        TestUtils.parseVerbose("7.5 / 2.5", EXPRESSION);
     }
 
     @Test
@@ -214,8 +239,18 @@ public class GrammarTest {
     }
 
     @Test
+    public void testExprFloatAddition() {
+        TestUtils.parseVerbose("1.5 + 2.3", EXPRESSION);
+    }
+
+    @Test
     public void testExprSub() {
         TestUtils.parseVerbose("2 - 3", EXPRESSION);
+    }
+
+    @Test
+    public void testExprFloatSubtraction() {
+        TestUtils.parseVerbose("5.5 - 2.2", EXPRESSION);
     }
 
     @Test
@@ -249,8 +284,29 @@ public class GrammarTest {
     }
 
     @Test
+    public void testExprFloatArithmeticChain() {
+        TestUtils.parseVerbose("1.1 + 2.2 * 3.3 - 4.4 / 5.5", EXPRESSION);
+    }
+
+    @Test
     public void testExprArrayInit() {
         TestUtils.parseVerbose("[10, 20, 30]", EXPRESSION);
     }
+
+    @Test
+    public void testExprIntFloatAddition() {
+        TestUtils.parseVerbose("2 + 3.5", EXPRESSION);
+    }
+
+    @Test
+    public void testExprIntFloatMultiplication() {
+        TestUtils.parseVerbose("4 * 1.2", EXPRESSION);
+    }
+
+    @Test
+    public void testExprFloatIntDivision() {
+        TestUtils.parseVerbose("7.0 / 2", EXPRESSION);
+    }
+
 
 }
