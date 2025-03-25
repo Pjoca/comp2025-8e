@@ -1,0 +1,37 @@
+class Operations {
+
+    public float operation1() {
+        float a;
+        float b;
+
+        a = 10.5;
+        b = 3.2;
+
+
+        return a + b;
+    }
+
+    public int operation2() {
+        int a;
+        int b;
+
+        a = 10;
+        b = 3;
+
+
+        return a + b;
+    }
+
+    public static void main(String[] args) {
+        Operations obj;
+
+        float res1;
+        int res2;
+
+        res1 = obj.operation1();
+        res2 = obj.operation2();
+
+
+    }
+
+}

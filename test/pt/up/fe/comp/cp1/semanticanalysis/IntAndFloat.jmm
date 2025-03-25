@@ -1,0 +1,13 @@
+class IntAndFloat {
+    public static void main(String[] args) {}
+
+    public int operation() {
+        float a;
+        int b;
+
+        a = 10.5;
+        b = 3;
+
+        return a + b;
+    }
+}

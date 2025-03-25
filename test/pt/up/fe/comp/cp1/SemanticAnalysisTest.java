@@ -243,4 +243,17 @@ public class SemanticAnalysisTest {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AccessStaticVariableWithoutClass.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void assignIntAndFloat() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntAndFloat.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void assignOperations() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/Operations.jmm"));
+        TestUtils.noErrors(result);
+    }
+
 }
