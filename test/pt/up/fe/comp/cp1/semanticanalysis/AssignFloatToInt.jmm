@@ -1,0 +1,14 @@
+class AssignFloatToInt {
+
+    public static void main(String[] args) {
+
+    }
+
+    public float foo() {
+        float a;
+
+        a = 10;
+
+        return a;
+    }
+}

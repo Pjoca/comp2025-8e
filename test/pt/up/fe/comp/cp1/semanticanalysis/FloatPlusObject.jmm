@@ -1,0 +1,16 @@
+import A;
+
+class FloatPlusObject {
+
+    public static void main(String[] args) {
+
+    }
+
+    public float foo() {
+        A a;
+
+        a = new A();
+
+        return 10.0 + a;
+    }
+}

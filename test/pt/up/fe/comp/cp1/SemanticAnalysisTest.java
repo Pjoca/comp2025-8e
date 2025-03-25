@@ -27,8 +27,14 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void intPlusObject() {
+    public void intPlusObject() { // Pode tar meio weird
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntPlusObject.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void floatPlusObject() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/FloatPlusObject.jmm"));
         TestUtils.mustFail(result);
     }
 
@@ -57,8 +63,26 @@ public class SemanticAnalysisTest {
     }
 
     @Test
+    public void assignFloatToInt() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/FloatToInt.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void assignIntToFloat() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntToFloat.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
     public void assignIntToBool() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignIntToBool.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void assignFloatToBool() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignFloatToBool.jmm"));
         TestUtils.mustFail(result);
     }
 
