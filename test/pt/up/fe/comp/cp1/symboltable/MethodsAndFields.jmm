@@ -3,6 +3,7 @@ class MethodsAndFields{
 	int field1;
 	boolean field2;
 	MethodsAndFields field3;
+	float field4;
 	
 	public int getField1(){
 		return field1;
@@ -14,6 +15,10 @@ class MethodsAndFields{
 	
 	public MethodsAndFields getField3(){
 		return field3;
+	}
+
+	public float getField4() {
+	    return field4;
 	}
 	
 	public int[] all(int a, boolean b, MethodsAndFields maf){

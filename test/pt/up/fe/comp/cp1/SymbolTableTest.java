@@ -48,10 +48,11 @@ public class SymbolTableTest {
     public void Fields() {
         var semantics = test("symboltable/MethodsAndFields.jmm", false);
         var fields = semantics.getSymbolTable().getFields();
-        assertEquals(3, fields.size());
+        assertEquals(4, fields.size());
         var checkInt = 0;
         var checkBool = 0;
         var checkObj = 0;
+        var checkFloat = 0;
 
         for (var f : fields) {
             switch (f.getType().getName()) {
@@ -64,12 +65,15 @@ public class SymbolTableTest {
                 case "int":
                     checkInt++;
                     break;
+                case "float":
+                    checkFloat++;
             }
         }
         ;
         assertEquals("Field of type int", 1, checkInt);
         assertEquals("Field of type boolean", 1, checkBool);
         assertEquals("Field of type object", 1, checkObj);
+        assertEquals("Field of type float", 1, checkFloat);
 
     }
 
@@ -78,10 +82,11 @@ public class SymbolTableTest {
         var semantics = test("symboltable/MethodsAndFields.jmm", false);
         var st = semantics.getSymbolTable();
         var methods = st.getMethods();
-        assertEquals(5, methods.size());
+        assertEquals(6, methods.size());
         var checkInt = 0;
         var checkBool = 0;
         var checkObj = 0;
+        var checkFloat = 0;
         var checkAll = 0;
 
         for (var m : methods) {
@@ -94,6 +99,10 @@ public class SymbolTableTest {
                     break;
                 case "boolean":
                     checkBool++;
+                    assertEquals("Method " + m + " parameters", 0, numParameters);
+                    break;
+                case "float":
+                    checkFloat++;
                     assertEquals("Method " + m + " parameters", 0, numParameters);
                     break;
                 case "int":
@@ -125,9 +134,10 @@ public class SymbolTableTest {
         assertEquals(1, methods.size());
 
         var parameters = st.getParameters(methods.get(0));
-        assertEquals(3, parameters.size());
+        assertEquals(4, parameters.size());
         assertEquals("Parameter 1", "int", parameters.get(0).getType().getName());
         assertEquals("Parameter 2", "boolean", parameters.get(1).getType().getName());
-        assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
+        assertEquals("Parameter 3", "float", parameters.get(2).getType().getName());
+        assertEquals("Parameter 4", "Parameters", parameters.get(3).getType().getName());
     }
 }

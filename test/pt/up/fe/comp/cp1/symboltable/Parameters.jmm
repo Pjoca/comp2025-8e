@@ -1,7 +1,7 @@
 
 class Parameters{
 
-	public int all(int a, boolean b, Parameters maf){
+	public int all(int a, boolean b, float c, Parameters maf){
 		return 0;
 	}
 }
