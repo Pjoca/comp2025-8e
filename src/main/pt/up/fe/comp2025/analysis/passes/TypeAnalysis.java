@@ -25,7 +25,7 @@ public class TypeAnalysis extends AnalysisVisitor {
         addVisit(Kind.ASSIGN_STMT, this::visitAssignment);
         addVisit(Kind.IF_STMT, this::visitConditionalExpr);
         addVisit(Kind.WHILE_STMT, this::visitLoopExpr);
-        //addVisit(Kind.METHOD_CALL_EXPR, this::visitMethodCall); -> Funçao para varargs
+        addVisit(Kind.METHOD_DECL, this::visitMethod);
     }
 
     private Void visitBinaryExpr(JmmNode node, SymbolTable table) {
@@ -36,15 +36,20 @@ public class TypeAnalysis extends AnalysisVisitor {
         if (leftType.isArray() || rightType.isArray()) {
             addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
                     "Invalid use of operator '" + operator + "' on arrays.", null));
+            return null;
         }
 
         if (operator.equals("+") || operator.equals("-") || operator.equals("*") || operator.equals("/")) {
-            if ((!leftType.getName().equals("int") && !leftType.getName().equals("float")) ||
-                    (!rightType.getName().equals("int") && !rightType.getName().equals("float"))) {
+            boolean leftIsNumeric = leftType.getName().equals("int") || leftType.getName().equals("float");
+            boolean rightIsNumeric = rightType.getName().equals("int") || rightType.getName().equals("float");
+
+            if (!leftIsNumeric || !rightIsNumeric) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
                         "Invalid operands for operator '" + operator + "': " + leftType.getName() + " and " + rightType.getName(), null));
+            } else if (!leftType.getName().equals(rightType.getName())) {
+                addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                        "Type mismatch: cannot operate between '" + leftType.getName() + "' and '" + rightType.getName() + "'.", null));
             }
-
         } else if (operator.equals("&&") || operator.equals("||")) {
             if (!leftType.getName().equals("boolean") || !rightType.getName().equals("boolean")) {
                 addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
@@ -81,7 +86,7 @@ public class TypeAnalysis extends AnalysisVisitor {
         }
 
         // Allow implicit conversion from int to float
-        if (varType.getName().equals("float") && valueType.getName().equals("int")) {
+        if ((varType.getName().equals("float") && valueType.getName().equals("int")) || (varType.getName().equals("int") && valueType.getName().equals("float"))) {
             return null;  // Implicitly allow int to float conversion
         }
 
@@ -115,4 +120,21 @@ public class TypeAnalysis extends AnalysisVisitor {
         }
         return null;
     }
+
+    private Void visitMethod(JmmNode node, SymbolTable table) {
+        // FIRST visit all VarDecl first (phase 1)
+        for (var child : node.getChildren()) {
+            if (child.getKind().equals("VarDecl")) {
+                visit(child, table);
+            }
+        }
+        // THEN visit the rest (phase 2)
+        for (var child : node.getChildren()) {
+            if (!child.getKind().equals("VarDecl")) {
+                visit(child, table);
+            }
+        }
+        return null;
+    }
+
 }

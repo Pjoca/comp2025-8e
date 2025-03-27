@@ -1,5 +1,9 @@
 class Test {
     void myMethod(int x) {
-        String y = x;  // Tipo incompatível: atribuir int a String
+        float y = 5;
+        float r = 4.3;
+        int z = 4.5;
+        int g = 7;
+        // String y = x;  // Tipo incompatível: atribuir int a String
     }
 }
