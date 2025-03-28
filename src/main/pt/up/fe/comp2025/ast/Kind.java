@@ -25,6 +25,7 @@ public enum Kind {
     IMPORT_STMT,
     ASSIGN_STMT,
     RETURN_STMT,
+    VAR_INIT_STMT,
     EXPR,
     BINARY_EXPR,
     INTEGER_LITERAL,

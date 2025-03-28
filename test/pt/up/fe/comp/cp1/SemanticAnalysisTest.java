@@ -264,13 +264,13 @@ public class SemanticAnalysisTest {
 
     @Test
     public void checkThisOperation() {
-        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/checkThisOperation.jmm"));
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/CheckThisOperation.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void checkLengthOperation() {
-        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/checkLengthOperation.jmm"));
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/CheckLengthOperation.jmm"));
         TestUtils.noErrors(result);
     }
 

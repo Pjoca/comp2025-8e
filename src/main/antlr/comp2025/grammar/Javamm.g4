@@ -54,7 +54,8 @@ classDecl
     ;
 
 varDecl
-    : type name=ID ('=' expr)? ';' #VarDeclStmt
+    : type name=ID ('=' expr) ';' #VarInitStmt
+    | type name=ID ';' #VarDeclStmt
     ;
 
 
@@ -109,8 +110,8 @@ expr
     | expr '[' expr ']' #ArrayAccessExpr
     | expr '.' LENGTH #LengthExpr
     | expr '.' methodName=ID '(' ( expr ( ',' expr )* )? ')' #MethodCallExpr
-    | NEW INT '[' expr ']' #NewArrayExpr
-    | NEW className=ID '(' ')' #NewObjectExpr
+    | NEW (INT | FLOAT | STRING | BOOLEAN) '[' expr ']' #NewArrayExpr
+    | NEW className=ID '(' ( expr ( ',' expr )* )? ')' #NewObjectExpr
     | '(' expr ')' #ParenExpr
     | arrayInit #ArrayInitExpr
     | '(' 'int' ')' expr #TypeCasting

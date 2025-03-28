@@ -64,8 +64,9 @@ public class TypeUtils {
             case "StringLiteral", "StringType" -> new Type("String", false);
             case "NullLiteral" -> new Type("void", false);
             case "ArrayAccessExpr" -> new Type("int", false);
-            case "NewArrayExpr" -> new Type("int", true);
+            case "NewArrayExpr", "ArrayType" -> new Type("int", true);
             case "NewObjectExpr" -> new Type(expr.get("className"), false);
+            case "ClassType" -> new Type(expr.get("name"), false);
             case "ThisExpr" -> new Type(table.getClassName(), false);
             case "UnaryExpr", "ParenExpr" -> getExprType(expr.getChild(0), table);
             case "MethodCallExpr" -> table.getReturnType(expr.get("methodName"));
