@@ -4,10 +4,12 @@ class IntAndFloat {
     public int operation() {
         float a;
         int b;
+        int c;
 
-        a = 10.5;
+        a = 10.2;
         b = 3;
+        c = b+a;
 
-        return a + b;
+        return c;
     }
 }

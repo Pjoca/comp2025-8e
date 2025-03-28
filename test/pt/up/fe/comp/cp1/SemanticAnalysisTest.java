@@ -247,7 +247,7 @@ public class SemanticAnalysisTest {
     @Test
     public void assignIntAndFloat() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntAndFloat.jmm"));
-        TestUtils.noErrors(result);
+        TestUtils.mustFail(result);
     }
 
     @Test
