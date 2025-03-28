@@ -61,6 +61,7 @@ public class TypeUtils {
             case "IntegerLiteral" -> new Type("int", false);
             case "FloatLiteral" -> new Type("float", false);
             case "BooleanLiteral" -> new Type("boolean", false);
+            case "StringLiteral" -> new Type("String", false);
             case "ArrayAccessExpr" -> new Type("int", false);
             case "NewArrayExpr" -> new Type("int", true);
             case "NewObjectExpr" -> new Type(expr.get("className"), false);

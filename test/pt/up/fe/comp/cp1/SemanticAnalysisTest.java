@@ -233,7 +233,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void assignIncompatibleTypeInFunction() { // TAMOS A ASSOCIAR UMA STRING A UM INT QUE VEM DA FUBNÇAO -> VER ONDE ESTA O PROBLEMA
+    public void assignIncompatibleTypeInFunction() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignIncompatibleTypeInFunction.jmm"));
         TestUtils.mustFail(result);
     }

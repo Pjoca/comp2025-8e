@@ -90,6 +90,12 @@ public class TypeAnalysis extends AnalysisVisitor {
             return null;  // Implicitly allow int to float conversion
         }
 
+        if (varType.getName().equals("String") && !valueType.getName().equals("String")) {
+            addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                    "Cannot assign non-string value to a String variable.", null));
+        }
+
+
         // General type mismatch check
         if (!varType.getName().equals(valueType.getName()) || varType.isArray() != valueType.isArray()) {
             if (!varType.getName().equals(table.getSuper()) && !table.getImports().contains(valueType.getName())) {
