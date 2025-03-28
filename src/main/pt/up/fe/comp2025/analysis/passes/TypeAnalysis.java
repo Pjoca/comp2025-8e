@@ -23,6 +23,7 @@ public class TypeAnalysis extends AnalysisVisitor {
         addVisit(Kind.BINARY_EXPR, this::visitBinaryExpr);
         addVisit(Kind.ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
         addVisit(Kind.ASSIGN_STMT, this::visitAssignment);
+        addVisit(Kind.VAR_DECL, this::visitAssignment);
         addVisit(Kind.IF_STMT, this::visitConditionalExpr);
         addVisit(Kind.WHILE_STMT, this::visitLoopExpr);
         addVisit(Kind.METHOD_DECL, this::visitMethod);

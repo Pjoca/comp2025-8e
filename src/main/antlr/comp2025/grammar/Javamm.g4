@@ -24,6 +24,7 @@ NEW : 'new' ;
 TRUE : 'true' ;
 FALSE : 'false' ;
 THIS : 'this' ;
+NULL : 'null';
 
 INTEGER : [0-9]+ ;
 FLOAT_LITERAL : [0-9]+ '.' [0-9]+ ;
@@ -119,5 +120,6 @@ expr
     | value=STRING_LITERAL #StringLiteralExpr
     | value=TRUE #BooleanLiteral
     | value=FALSE #BooleanLiteral
+    | value=NULL #NullLiteral
     | name=ID #VarRefExpr
     ;

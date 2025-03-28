@@ -1,6 +1,10 @@
 class Test {
-    public void myMethod(int x) {
+
+    void myMethod(int x) {
         String z = "Damm";
         String y = x;
+        int a = 3.4;
+        return null;
     }
+
 }

@@ -58,10 +58,11 @@ public class TypeUtils {
 
     public static Type getExprType(JmmNode expr, JmmSymbolTable table) {
         return switch (expr.getKind()) {
-            case "IntegerLiteral" -> new Type("int", false);
-            case "FloatLiteral" -> new Type("float", false);
-            case "BooleanLiteral" -> new Type("boolean", false);
-            case "StringLiteral" -> new Type("String", false);
+            case "IntegerLiteral", "IntType" -> new Type("int", false);
+            case "FloatLiteral", "FloatType" -> new Type("float", false);
+            case "BooleanLiteral", "BooleanType" -> new Type("boolean", false);
+            case "StringLiteral", "StringType" -> new Type("String", false);
+            case "NullLiteral" -> new Type("void", false);
             case "ArrayAccessExpr" -> new Type("int", false);
             case "NewArrayExpr" -> new Type("int", true);
             case "NewObjectExpr" -> new Type(expr.get("className"), false);
