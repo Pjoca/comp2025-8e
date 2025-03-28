@@ -106,12 +106,13 @@ expr
     | expr op= ('<' | '>' | '<=' | '>=' | '==' | '!=') expr #RelationalExpr
     | expr op= ('&&' | '||') expr #LogicalExpr
     | expr '[' expr ']' #ArrayAccessExpr
-    | expr '.' LENGTH #ArrayLengthExpr
+    | expr '.' LENGTH #LengthExpr
     | expr '.' methodName=ID '(' ( expr ( ',' expr )* )? ')' #MethodCallExpr
     | NEW INT '[' expr ']' #NewArrayExpr
     | NEW className=ID '(' ')' #NewObjectExpr
     | '(' expr ')' #ParenExpr
     | arrayInit #ArrayInitExpr
+    | '(' 'int' ')' expr #TypeCasting
     | THIS #ThisExpr
     | value=INTEGER #IntegerLiteral
     | value=FLOAT_LITERAL #FloatLiteral

@@ -59,33 +59,7 @@ public class ClassAnalysis extends AnalysisVisitor {
         }
         return null;
     }
-/*
-    private Void visitReturnStmt(JmmNode node, SymbolTable table) {
-        // Obtém o método ao qual este return pertence
-        JmmNode methodNode = node.getAncestor(Kind.METHOD_DECL).orElse(null);
-        if (methodNode == null) {
-            return null; // Caso improvável, mas evita erro se não encontrar
-        }
 
-        String methodName = methodNode.get("name");
-        Type expectedReturnType = table.getReturnType(methodName);
-
-        // Obtém o tipo da expressão retornada
-        JmmNode returnExprNode = node.getNumChildren() > 0 ? node.getChild(0) : null;
-        Type actualReturnType = returnExprNode != null
-                ? TypeUtils.getExprType(returnExprNode, (JmmSymbolTable) table)
-                : new Type("void", false);
-
-        // Verifica se o tipo retornado é compatível com o esperado
-        if (!isCompatible(actualReturnType, expectedReturnType)) {
-            addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                    "Incompatible return type: expected '" + expectedReturnType.getName() +
-                            "' but found '" + actualReturnType.getName() + "'.", null));
-        }
-
-        return null;
-    }
-*/
     private Void visitReturnStmt(JmmNode node, SymbolTable table) {
         JmmNode methodNode = node.getAncestor(Kind.METHOD_DECL).orElse(null);
         JmmNode returnExprNode = node.getChild(0);

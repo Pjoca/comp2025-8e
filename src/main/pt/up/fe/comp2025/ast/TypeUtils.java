@@ -78,6 +78,8 @@ public class TypeUtils {
             case "FloatArrayInitExpr" -> new Type("float", true);
             case "StringArrayInitExpr" -> new Type("String", true);
             case "BinaryExpr" -> handleBinaryExpr(expr, table);
+            case "TypeCasting" -> new Type("int", false);
+            case "LengthExpr" -> new Type("int", false);
             default -> new Type("unknown", false);
         };
     }

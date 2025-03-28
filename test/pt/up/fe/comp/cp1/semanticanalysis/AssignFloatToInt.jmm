@@ -1,13 +1,13 @@
-class AssignFloatToInt {
+class AssignIntToFloat {
 
     public static void main(String[] args) {
 
     }
 
-    public float foo() {
-        float a;
+    public int foo() {
+        int a;
 
-        a = 10;
+        a = 10.2;
 
         return a;
     }

@@ -86,8 +86,15 @@ public class TypeAnalysis extends AnalysisVisitor {
         }
 
         // Allow implicit conversion from int to float
-        if ((varType.getName().equals("float") && valueType.getName().equals("int")) || (varType.getName().equals("int") && valueType.getName().equals("float"))) {
+        if ((varType.getName().equals("float") && valueType.getName().equals("int"))) {
             return null;  // Implicitly allow int to float conversion
+        }
+
+        if ((varType.getName().equals("int") && valueType.getName().equals("float"))) {
+            if (!node.getKind().equals("TypeCasting")) {
+                addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                    "Cannot directly assign a float value to an int variable.", null));
+            }
         }
 
         if (varType.getName().equals("String") && !valueType.getName().equals("String")) {
@@ -142,5 +149,4 @@ public class TypeAnalysis extends AnalysisVisitor {
         }
         return null;
     }
-
 }

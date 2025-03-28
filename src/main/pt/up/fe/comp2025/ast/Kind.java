@@ -37,7 +37,9 @@ public enum Kind {
     ID,
     IF_STMT,
     WHILE_STMT,
-    NEW_OBJECT_EXPR,;
+    NEW_OBJECT_EXPR,
+    TYPE_CASTING
+    ;
 
 
     private final String name;

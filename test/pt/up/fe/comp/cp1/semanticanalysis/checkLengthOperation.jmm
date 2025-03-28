@@ -1,0 +1,6 @@
+class TestLength {
+    public int getArrayLength() {
+        int[] numbers = new int[10];
+        return numbers.length;
+    }
+}

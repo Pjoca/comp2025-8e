@@ -27,7 +27,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void intPlusObject() { // Pode tar meio weird
+    public void intPlusObject() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntPlusObject.jmm"));
         TestUtils.mustFail(result);
     }
@@ -64,14 +64,14 @@ public class SemanticAnalysisTest {
 
     @Test
     public void assignFloatToInt() {
-        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/FloatToInt.jmm"));
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignFloatToInt.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void assignIntToFloat() {
-        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IntToFloat.jmm"));
-        TestUtils.mustFail(result);
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignIntToFloat.jmm"));
+        TestUtils.noErrors(result);
     }
 
     @Test
@@ -147,7 +147,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void incompatibleReturn() {        // INCORRECT
+    public void incompatibleReturn() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IncompatibleReturn.jmm"));
         TestUtils.mustFail(result);
@@ -253,6 +253,24 @@ public class SemanticAnalysisTest {
     @Test
     public void assignOperations() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/Operations.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void castingFloatToInt() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/CastingFloatToInt.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void checkThisOperation() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/checkThisOperation.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void checkLengthOperation() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/checkLengthOperation.jmm"));
         TestUtils.noErrors(result);
     }
 

@@ -1,0 +1,9 @@
+class TestThis {
+    public int getValue() {
+        return this.compute();
+    }
+
+    public int compute() {
+        return 42;
+    }
+}

@@ -1,5 +1,5 @@
 class Test {
-    void myMethod(int x) {
+    public void myMethod(int x) {
         String z = "Damm";
         String y = x;
     }

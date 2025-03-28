@@ -28,8 +28,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
         return List.of(
                 new UndeclaredVariable(),
-                new ClassAnalysis(),
-                new TypeAnalysis()
+                new TypeAnalysis(),
+                new ClassAnalysis()
         );
     }
 
