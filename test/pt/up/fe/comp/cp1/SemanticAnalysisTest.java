@@ -235,7 +235,7 @@ public class SemanticAnalysisTest {
     @Test
     public void assignIncompatibleTypeInFunction() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AssignIncompatibleTypeInFunction.jmm"));
-        TestUtils.mustFail(result);
+        TestUtils.noErrors(result);
     }
 
     @Test

@@ -27,6 +27,9 @@ THIS : 'this' ;
 
 INTEGER : [0-9]+ ;
 FLOAT_LITERAL : [0-9]+ '.' [0-9]+ ;
+STRING_LITERAL : '"' ( ~["\\] | ESC )* '"';
+
+fragment ESC : '\\' [btnr"\\];
 ID : [$a-zA-Z_][$a-zA-Z_0-9]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -112,6 +115,7 @@ expr
     | THIS #ThisExpr
     | value=INTEGER #IntegerLiteral
     | value=FLOAT_LITERAL #FloatLiteral
+    | value=STRING_LITERAL #StringLiteralExpr
     | value=TRUE #BooleanLiteral
     | value=FALSE #BooleanLiteral
     | name=ID #VarRefExpr

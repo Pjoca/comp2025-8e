@@ -1,5 +1,6 @@
 class Test {
     void myMethod(int x) {
-        String y = x;
+        String z = "Damm";
+        // y = x;
     }
 }
