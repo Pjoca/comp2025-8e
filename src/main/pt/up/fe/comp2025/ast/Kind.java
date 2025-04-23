@@ -20,7 +20,9 @@ public enum Kind {
     TYPE,
     METHOD_DECL,
     IMPORT_DECL,
+    PARAM_LIST,
     PARAM,
+    VAR_ARGS_PARAM,
     STMT,
     IMPORT_STMT,
     ASSIGN_STMT,
@@ -28,6 +30,8 @@ public enum Kind {
     VAR_INIT_STMT,
     EXPR,
     BINARY_EXPR,
+    RELATIONAL_EXPR,
+    LOGICAL_EXPR,
     INTEGER_LITERAL,
     FLOAT_LITERAL,
     BOOLEAN_LITERAL,
@@ -39,7 +43,8 @@ public enum Kind {
     IF_STMT,
     WHILE_STMT,
     NEW_OBJECT_EXPR,
-    TYPE_CASTING
+    TYPE_CASTING,
+    THIS_EXPR
     ;
 
 

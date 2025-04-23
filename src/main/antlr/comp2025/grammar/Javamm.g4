@@ -18,7 +18,6 @@ IMPORT: 'import' ;
 EXTENDS: 'extends' ;
 STATIC : 'static' ;
 VOID : 'void' ;
-MAIN : 'main' ;
 LENGTH : 'length' ;
 NEW : 'new' ;
 TRUE : 'true' ;
@@ -69,7 +68,6 @@ arrayInit
 
 type
     : name= (BOOLEAN | INT | FLOAT | STRING) '[' ']'    # arrayType
-    | name= (BOOLEAN | INT | FLOAT | STRING) '...'      # varargsType
     | name= BOOLEAN        # booleanType
     | name= INT            # intType
     | name= FLOAT          # floatType
@@ -78,17 +76,27 @@ type
     | name= VOID           # voidType
     ;
 
-methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})? STATIC type name=MAIN '(' STRING '[' ']' ID ')'
+methodDecl locals[boolean isPublic=false, boolean isStatic=false]
+    : (PUBLIC {$isPublic=true;})? (STATIC {$isStatic=true;}) type name='main' '(' param ')'
       '{' varDecl* stmt* '}'
     | (PUBLIC {$isPublic=true;})?
+      (STATIC {$isStatic=true;})?
         type name=ID
-        '(' (param (',' param)*)? ')'
+        '(' paramList? ')'
         '{' varDecl* stmt* '}'
+    ;
+
+paramList
+    : param (',' param)* (',' varArgsParam)?
+    | varArgsParam
     ;
 
 param
     : type name=ID
+    ;
+
+varArgsParam
+    : type '...' name=ID
     ;
 
 stmt
@@ -102,23 +110,24 @@ stmt
     ;
 
 expr
-    : op='!' expr #UnaryExpr
+    : '(' expr ')' #ParenExpr
+    | expr '[' expr ']' #ArrayAccessExpr
+    | op='!' expr #UnaryExpr
+    | expr '.' LENGTH #LengthExpr
+    | expr '.' methodName=ID '(' ( expr ( ',' expr )* )? ')' #MethodCallExpr
+    | THIS #ThisExpr
+    | '(' 'int' ')' expr #TypeCasting
     | expr op= ('*' | '/') expr #BinaryExpr
     | expr op= ('+' | '-') expr #BinaryExpr
     | expr op= ('<' | '>' | '<=' | '>=' | '==' | '!=') expr #RelationalExpr
+    | expr op= ('==' | '!=') expr #RelationalExpr
     | expr op= ('&&' | '||') expr #LogicalExpr
-    | expr '[' expr ']' #ArrayAccessExpr
-    | expr '.' LENGTH #LengthExpr
-    | expr '.' methodName=ID '(' ( expr ( ',' expr )* )? ')' #MethodCallExpr
     | NEW (INT | FLOAT | STRING | BOOLEAN) '[' expr ']' #NewArrayExpr
     | NEW className=ID '(' ( expr ( ',' expr )* )? ')' #NewObjectExpr
-    | '(' expr ')' #ParenExpr
     | arrayInit #ArrayInitExpr
-    | '(' 'int' ')' expr #TypeCasting
-    | THIS #ThisExpr
     | value=INTEGER #IntegerLiteral
     | value=FLOAT_LITERAL #FloatLiteral
-    | value=STRING_LITERAL #StringLiteralExpr
+    | value=STRING_LITERAL #StringLiteral
     | value=TRUE #BooleanLiteral
     | value=FALSE #BooleanLiteral
     | value=NULL #NullLiteral

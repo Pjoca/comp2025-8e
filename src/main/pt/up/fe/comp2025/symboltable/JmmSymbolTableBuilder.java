@@ -65,13 +65,33 @@ public class JmmSymbolTableBuilder {
         return classDecl.getChildren(METHOD_DECL).stream()
                 .collect(Collectors.toMap(
                         method -> method.get("name"),
-                        method -> method.getChildren(PARAM).stream()
-                                .map(param -> new Symbol(
-                                        TypeUtils.convertType(param.getChildren(TYPE).get(0)),
-                                        param.get("name")))
-                                .toList()
+                        method -> {
+                            List<Symbol> symbols = new ArrayList<>();
+                            var paramList = method.getChildren(PARAM_LIST);
+
+                            if (!paramList.isEmpty()) {
+                                // Normal params
+                                for (JmmNode param : paramList.get(0).getChildren(PARAM)) {
+                                    Type type = TypeUtils.convertType(param.getChildren(TYPE).get(0));
+                                    String name = param.get("name");
+                                    symbols.add(new Symbol(type, name));
+                                }
+
+                                // Varargs param (no máximo 1, no fim da lista)
+                                for (JmmNode varargs : paramList.get(0).getChildren(VAR_ARGS_PARAM)) {
+                                    Type type = TypeUtils.convertType(varargs.getChildren(TYPE).get(0));
+                                    type = new Type(type.getName(), true); // Varargs = array
+                                    type.put("VarArgsType", "true");
+                                    String name = varargs.get("name");
+                                    symbols.add(new Symbol(type, name));
+                                }
+                            }
+
+                            return symbols;
+                        }
                 ));
     }
+
 
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
         return classDecl.getChildren(METHOD_DECL).stream()
@@ -98,16 +118,30 @@ public class JmmSymbolTableBuilder {
                         varDecl.get("name")))
                 .toList();
     }
-
+/*
     private List<String> buildImports(JmmNode root) {
         List<String> importsList = new ArrayList<>();
         for (JmmNode node : root.getChildren(IMPORT_STMT)) {
             List<String> importParts = new ArrayList<>();
             importParts.add(node.get("name"));
+            System.out.println("Imports Node: " + node);
             for (JmmNode subNode : node.getChildren(ID)) {
                 importParts.add(subNode.get("subname"));
             }
             importsList.add(String.join(".", importParts));
+        }
+        return importsList;
+    }
+*/
+    private List<String> buildImports(JmmNode root) {
+        List<String> importsList = new ArrayList<>();
+        for (JmmNode node : root.getChildren(IMPORT_STMT)) {
+            if (node.hasAttribute("subname")) {
+                importsList.add(node.get("subname"));
+            } else {
+                // Se não houver subname, usa o name
+                importsList.add(node.get("name"));
+            }
         }
         return importsList;
     }

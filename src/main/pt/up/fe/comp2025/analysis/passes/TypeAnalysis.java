@@ -20,7 +20,9 @@ public class TypeAnalysis extends AnalysisVisitor {
 
     @Override
     public void buildVisitor() {
-        addVisit(Kind.BINARY_EXPR, this::visitBinaryExpr);
+        addVisit(Kind.BINARY_EXPR, this::visitOperatorExpr);
+        addVisit(Kind.RELATIONAL_EXPR, this::visitOperatorExpr);
+        addVisit(Kind.LOGICAL_EXPR, this::visitOperatorExpr);
         addVisit(Kind.ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
         addVisit(Kind.ASSIGN_STMT, this::visitAssignment);
         addVisit(Kind.VAR_INIT_STMT, this::visitAssignment);
@@ -29,32 +31,61 @@ public class TypeAnalysis extends AnalysisVisitor {
         addVisit(Kind.METHOD_DECL, this::visitMethod);
     }
 
-    private Void visitBinaryExpr(JmmNode node, SymbolTable table) {
+    private Void visitOperatorExpr(JmmNode node, SymbolTable table) {
         String operator = node.get("op");
         Type leftType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
         Type rightType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table);
 
         if (leftType.isArray() || rightType.isArray()) {
-            addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                    "Invalid use of operator '" + operator + "' on arrays.", null));
-            return null;
+            if (!operator.equals("==") && !operator.equals("!=")) {
+                addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                        "Invalid use of operator '" + operator + "' on arrays.", null));
+                return null;
+            }
         }
 
-        if (operator.equals("+") || operator.equals("-") || operator.equals("*") || operator.equals("/")) {
-            boolean leftIsNumeric = leftType.getName().equals("int") || leftType.getName().equals("float");
-            boolean rightIsNumeric = rightType.getName().equals("int") || rightType.getName().equals("float");
+        switch (operator) {
+            case "+", "-", "*", "/" -> {
+                boolean leftIsNumeric = leftType.getName().equals("int") || leftType.getName().equals("float");
+                boolean rightIsNumeric = rightType.getName().equals("int") || rightType.getName().equals("float");
 
-            if (!leftIsNumeric || !rightIsNumeric) {
-                addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                        "Invalid operands for operator '" + operator + "': " + leftType.getName() + " and " + rightType.getName(), null));
-            } else if (!leftType.getName().equals(rightType.getName())) {
-                addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                        "Type mismatch: cannot operate between '" + leftType.getName() + "' and '" + rightType.getName() + "'.", null));
+                if (!leftIsNumeric || !rightIsNumeric) {
+                    addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                            "Invalid operands for operator '" + operator + "': " + leftType.getName() + " and " + rightType.getName(), null));
+                } else if (!leftType.getName().equals(rightType.getName())) {
+                    addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                            "Type mismatch: cannot operate between '" + leftType.getName() + "' and '" + rightType.getName() + "'.", null));
+                }
             }
-        } else if (operator.equals("&&") || operator.equals("||")) {
-            if (!leftType.getName().equals("boolean") || !rightType.getName().equals("boolean")) {
-                addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
-                        "Logical operators require boolean operands, but found: " + leftType.getName() + " and " + rightType.getName(), null));
+
+            case "&&", "||" -> {
+                if (!leftType.getName().equals("boolean") || !rightType.getName().equals("boolean")) {
+                    addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                            "Logical operators require boolean operands, but found: " + leftType.getName() + " and " + rightType.getName(), null));
+                }
+            }
+
+            case "<", ">", "<=", ">=" -> {
+                boolean leftIsNumeric = leftType.getName().equals("int") || leftType.getName().equals("float");
+                boolean rightIsNumeric = rightType.getName().equals("int") || rightType.getName().equals("float");
+
+                if (!leftIsNumeric || !rightIsNumeric) {
+                    addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                            "Relational operator '" + operator + "' requires numeric operands, but found: " + leftType.getName() + " and " + rightType.getName(), null));
+                } else if (!leftType.getName().equals(rightType.getName())) {
+                    addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                            "Type mismatch in relational operator '" + operator + "': '" + leftType.getName() + "' and '" + rightType.getName() + "'", null));
+                }
+            }
+
+            case "==", "!=" -> {
+                boolean sameType = leftType.getName().equals(rightType.getName());
+                boolean sameArray = leftType.isArray() == rightType.isArray();
+
+                if (!sameType || !sameArray) {
+                    addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                            "Cannot compare '" + leftType + "' with '" + rightType + "' using '" + operator + "'", null));
+                }
             }
         }
 
@@ -80,9 +111,14 @@ public class TypeAnalysis extends AnalysisVisitor {
         Type varType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
         Type valueType = TypeUtils.getExprType(node.getChild(1), (JmmSymbolTable) table);
 
+        // Cannot assign Void type
+        if (varType.getName().equals("Void") || valueType.getName().equals("Void")) {
+            addReport(Report.newError(Stage.SEMANTIC, node.getLine(), node.getColumn(),
+                    "Cannot assign Void value.", null));
+        }
+
         // Allow assignment of int to int[]
-        if (varType.getName().equals("int") && varType.isArray()
-                && valueType.getName().equals("int") && !valueType.isArray()) {
+        if (varType.getName().equals(valueType.getName()) && varType.isArray() && !valueType.isArray()) {
             return null;
         }
 

@@ -38,10 +38,6 @@ public class TypeUtils {
         String name = typeNode.get("name");
 
         Type type = new Type(name, isArray);
-        if (typeNode.getKind().equals("VarargsType")) {
-            type.put("VarArgsType", "true");
-        }
-
         return type;
     }
 
@@ -73,7 +69,7 @@ public class TypeUtils {
             case "VarRefExpr" -> {
                 String currentMethod = findCurrentMethod(expr);
                 Type varType = getVariableType(expr.get("name"), currentMethod, table);
-                yield varType != null ? varType : new Type("unknown", false);
+                yield varType != null ? varType : new Type(expr.get("name"), false);
             }
             case "ArrayInitExpr", "IntArrayInitExpr" -> new Type("int", true);
             case "BoolArrayInitExpr" -> new Type("boolean", true);
@@ -82,6 +78,7 @@ public class TypeUtils {
             case "BinaryExpr" -> handleBinaryExpr(expr, table);
             case "TypeCasting" -> new Type("int", false);
             case "LengthExpr" -> new Type("int", false);
+            case "RelationalExpr", "LogicalExpr" -> new Type("boolean", false);
             default -> new Type("unknown", false);
         };
     }
