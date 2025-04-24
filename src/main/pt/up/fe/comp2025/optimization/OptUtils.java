@@ -46,14 +46,24 @@ public class OptUtils {
     }
 
     public String toOllirType(Type type) {
-        return toOllirType(type.getName());
+        String baseType = toOllirType(type.getName());
+
+        if (type.isArray()) {
+            return ".array" + baseType;
+        }
+
+        return baseType;
     }
 
     private String toOllirType(String typeName) {
 
-        String type = "." + switch (typeName) {
-            case "int" -> "i32";
-            default -> throw new NotImplementedException(typeName);
+        String type = switch (typeName) {
+            case "int" -> ".i32";
+            case "boolean" -> ".bool";
+            case "String" -> ".String";
+            case "void" -> ".V";
+            //default -> throw new NotImplementedException(typeName);
+            default -> "";
         };
 
         return type;

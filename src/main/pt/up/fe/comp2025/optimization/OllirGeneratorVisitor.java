@@ -5,6 +5,7 @@ import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.ast.TypeUtils;
+import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 import java.util.stream.Collectors;
 
@@ -48,10 +49,37 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(IMPORT_STMT, this::visitImportStmt);
+        addVisit(EXPR_STMT, this::visitExprStmt);
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
+
+    private String visitExprStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+        if (!node.getChildren().isEmpty()) {
+            var expr = exprVisitor.visit(node.getChild(0));
+            code.append(expr.getComputation());
+            code.append(expr.getCode());
+            code.append(END_STMT);
+        }
+
+        return code.toString();
+    }
+
+
+    private String visitImportStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+        code.append("import");
+        code.append(SPACE);
+        code.append(node.get("name"));
+        code.append(END_STMT);
+
+        return code.toString();
+    }
 
     private String visitAssignStmt(JmmNode node, Void unused) {
 
@@ -65,7 +93,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         // code to compute self
         // statement has type of lhs
         var left = node.getChild(0);
-        Type thisType = types.getExprType(left);
+        Type thisType = TypeUtils.getExprType(left, (JmmSymbolTable) table);
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = left.get("name") + typeString;
 
@@ -86,8 +114,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitReturn(JmmNode node, Void unused) {
-        // TODO: Hardcoded for int type, needs to be expanded
-        Type retType = TypeUtils.newIntType();
+        Type retType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
 
 
         StringBuilder code = new StringBuilder();
@@ -140,7 +167,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append("(" + paramsCode + ")");
 
         // type
-        var retType = ".i32";  // Hardcoded return type for simplicity
+        var returnTypeNode = node.getChild(0);
+        var retType = ollirTypes.toOllirType(TypeUtils.convertType(returnTypeNode));
         code.append(retType);
         code.append(L_BRACKET);
 
@@ -162,6 +190,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(NL);
         code.append(table.getClassName());
+
+        if (table.getSuper() != null) {
+            code.append(" extends ").append(table.getSuper());
+        }
         
         code.append(L_BRACKET);
         code.append(NL);

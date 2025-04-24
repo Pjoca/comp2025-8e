@@ -35,6 +35,7 @@ public enum Kind {
     INTEGER_LITERAL,
     FLOAT_LITERAL,
     BOOLEAN_LITERAL,
+    STRING_LITERAL,
     VAR_REF_EXPR,
     ARRAY_ACCESS_EXPR,
     ARRAY_ASSIGN_STMT,
@@ -42,7 +43,9 @@ public enum Kind {
     ID,
     IF_STMT,
     WHILE_STMT,
+    EXPR_STMT,
     NEW_OBJECT_EXPR,
+    NEW_ARRAY_EXPR,
     TYPE_CASTING,
     THIS_EXPR
     ;

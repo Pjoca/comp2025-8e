@@ -25,6 +25,8 @@ public class TypeUtils {
         return new Type("boolean", false);  // "false" para indicar que não é um array
     }
 
+    public static Type newStringType() { return new Type("String", false); }
+
     public static Type newVoidType() {
         return new Type("void", false);
     }
@@ -47,11 +49,6 @@ public class TypeUtils {
      * @param expr
      * @return
      */
-    public Type getExprType(JmmNode expr) {
-        // manter por agora, porque da erro no Ollir se remover
-        return new Type("int", false);
-    }
-
     public static Type getExprType(JmmNode expr, JmmSymbolTable table) {
         return switch (expr.getKind()) {
             case "IntegerLiteral", "IntType" -> new Type("int", false);

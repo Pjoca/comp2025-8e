@@ -97,6 +97,14 @@ public class ClassAnalysis extends AnalysisVisitor {
         JmmNode returnExprNode = node.getChild(0);
         if (methodNode == null) return null;
 
+        if (node.getChild(0).getKind().equals("MethodCallExpr")) {
+            var methodCall = node.getChild(0);
+            Type type = TypeUtils.getExprType(methodCall.getChild(0), (JmmSymbolTable) table);
+            if (table.getImports().contains(type.getName())) {
+                return null;
+            }
+        }
+
         String methodName = methodNode.get("name");
         Type expectedReturnType = table.getReturnType(methodName);
         Type actualReturnType = TypeUtils.getExprType(returnExprNode, (JmmSymbolTable) table);
