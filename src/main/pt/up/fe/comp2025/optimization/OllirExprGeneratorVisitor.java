@@ -117,7 +117,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitMethodCallExpr(JmmNode node, Void unused) {
-
         StringBuilder computation = new StringBuilder();
 
         JmmNode targetNode = node.getChild(0);
@@ -126,40 +125,56 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         OllirExprResult target = visit(targetNode);
         computation.append(target.getComputation());
 
-        // Separa o target.code caso seja igual dos dois lados
         String targetCode = target.getCode();
-        String[] parts = target.getCode().split("\\.");
+        String[] parts = targetCode.split("\\.");
         if (parts.length == 2 && parts[0].equals(parts[1])) {
             targetCode = parts[0];
         }
 
-        String callPrefix;
+        String callPrefix = (targetCode.matches("[a-zA-Z_$][a-zA-Z\\d_$]*") || isStaticCall(targetNode))
+                ? "invokestatic" : "invokevirtual";
 
-        // Decide tipo da invocação
-        if (targetCode.matches("[a-zA-Z_$][a-zA-Z\\d_$]*") || isStaticCall(targetNode)) {
-            callPrefix = "invokestatic";
-        } else {
-            callPrefix = "invokevirtual";
-        }
-
-        // Argumentos
         List<String> argsCode = new ArrayList<>();
         for (int i = 1; i < node.getChildren().size(); i++) {
-            OllirExprResult arg = visit(node.getChild(i));
-            computation.append(arg.getComputation());
-            argsCode.add(arg.getCode());
+            JmmNode argNode = node.getChild(i);
+
+            // Detecta se é acesso a array com índice complexo
+            if (argNode.getKind().equals("ArrayAccessExpr") &&
+                    argNode.getChild(1).getKind().equals("MethodCallExpr")) {
+
+                // 1. Avalia o índice (method call)
+                OllirExprResult index = visit(argNode.getChild(1));
+                computation.append(index.getComputation());
+
+                String tempIndex = ollirTypes.nextTemp() + ".i32";
+                computation.append(tempIndex).append(" :=.i32 ")
+                        .append(index.getCode()).append(END_STMT);
+
+                // 2. Avalia o array
+                String arrayName = argNode.getChild(0).get("name");
+                String tempArrayAccess = ollirTypes.nextTemp() + ".i32";
+                computation.append("   ").append(tempArrayAccess).append(" :=.i32 ")
+                        .append(arrayName).append(".array.i32[").append(tempIndex).append("].i32")
+                        .append(END_STMT);
+
+                argsCode.add(tempArrayAccess);
+
+            } else {
+                OllirExprResult arg = visit(argNode);
+                computation.append(arg.getComputation());
+                argsCode.add(arg.getCode());
+            }
         }
 
-        // Tipo de retorno
         Type returnType = TypeUtils.getExprType(node, (JmmSymbolTable) table);
         String ollirRetType = ollirTypes.toOllirType(returnType);
 
         String args = argsCode.isEmpty() ? "" : ", " + String.join(", ", argsCode);
-        String code = String.format("%s(%s, \"%s\"%s)%s",
-                callPrefix, targetCode, methodName, args, ollirRetType);
+        String code = String.format("   %s(%s, \"%s\"%s)%s", callPrefix, targetCode, methodName, args, ollirRetType);
 
         return new OllirExprResult(code, computation);
     }
+
 
     // Verifica se é chamada estática
     private boolean isStaticCall(JmmNode targetNode) {
