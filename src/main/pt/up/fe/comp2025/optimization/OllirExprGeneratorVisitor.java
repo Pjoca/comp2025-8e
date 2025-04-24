@@ -126,10 +126,17 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         OllirExprResult target = visit(targetNode);
         computation.append(target.getComputation());
 
+        // Separa o target.code caso seja igual dos dois lados
+        String targetCode = target.getCode();
+        String[] parts = target.getCode().split("\\.");
+        if (parts.length == 2 && parts[0].equals(parts[1])) {
+            targetCode = parts[0];
+        }
+
         String callPrefix;
 
         // Decide tipo da invocação
-        if (target.getCode().matches("[a-zA-Z_$][a-zA-Z.\\d_$]*") || isStaticCall(targetNode)) {
+        if (targetCode.matches("[a-zA-Z_$][a-zA-Z\\d_$]*") || isStaticCall(targetNode)) {
             callPrefix = "invokestatic";
         } else {
             callPrefix = "invokevirtual";
@@ -146,13 +153,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         // Tipo de retorno
         Type returnType = TypeUtils.getExprType(node, (JmmSymbolTable) table);
         String ollirRetType = ollirTypes.toOllirType(returnType);
-
-        // Separa o target.code caso seja igual dos dois lados
-        String targetCode = target.getCode();
-        String[] parts = target.getCode().split("\\.");
-        if (parts.length == 2 && parts[0].equals(parts[1])) {
-            targetCode = parts[0];
-        }
 
         String args = argsCode.isEmpty() ? "" : ", " + String.join(", ", argsCode);
         String code = String.format("%s(%s, \"%s\"%s)%s",
