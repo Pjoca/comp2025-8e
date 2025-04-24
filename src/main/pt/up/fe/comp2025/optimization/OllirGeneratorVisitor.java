@@ -51,6 +51,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
         addVisit(IMPORT_STMT, this::visitImportStmt);
         addVisit(EXPR_STMT, this::visitExprStmt);
+        addVisit(IF_STMT, this::visitIfStmt);
+        addVisit(WHILE_STMT, this::visitWhileStmt);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -232,6 +234,60 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
+
+    private String visitIfStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+        var cond = exprVisitor.visit(node.getChild(0));
+        code.append(cond.getComputation());
+
+        String thenLabel = ollirTypes.nextLabel("then");
+        String endLabel = ollirTypes.nextLabel("endif");
+
+        code.append("if (").append(cond.getCode()).append(") goto ").append(thenLabel).append(END_STMT);
+
+        var elseStmts = node.getChild(2).getChildren();
+        for (var stmt : elseStmts) {
+            code.append(visit(stmt));
+        }
+        code.append("goto ").append(endLabel).append(END_STMT);
+
+        code.append(thenLabel).append(":\n");
+        var thenStmts = node.getChild(1).getChildren();
+        for (var stmt : thenStmts) {
+            code.append(visit(stmt));
+        }
+
+        code.append(endLabel).append(":\n");
+
+        return code.toString();
+    }
+
+    private String visitWhileStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+        String condLabel = ollirTypes.nextLabel("whileCond");
+        String bodyLabel = ollirTypes.nextLabel("whileBody");
+        String endLabel = ollirTypes.nextLabel("endWhile");
+
+        code.append(condLabel).append(":\n");
+
+        var cond = exprVisitor.visit(node.getChild(0));
+        code.append(cond.getComputation());
+        code.append("if (").append(cond.getCode()).append(") goto ").append(bodyLabel).append(END_STMT);
+        code.append("goto ").append(endLabel).append(END_STMT);
+
+        code.append(bodyLabel).append(":\n");
+        for (var stmt : node.getChild(1).getChildren()) {
+            code.append(visit(stmt));
+        }
+        code.append("goto ").append(condLabel).append(END_STMT);
+
+        code.append(endLabel).append(":\n");
+
+        return code.toString();
+    }
+
 
     /**
      * Default visitor. Visits every child node and return an empty string.

@@ -15,7 +15,7 @@ public class OptUtils {
 
 
     private final AccumulatorMap<String> temporaries;
-
+    private int labelCounter = 0;
     private final TypeUtils types;
 
     public OptUtils(TypeUtils types) {
@@ -23,6 +23,9 @@ public class OptUtils {
         this.temporaries = new AccumulatorMap<>();
     }
 
+    public String nextLabel(String base) {
+        return base + "_" + (labelCounter++);
+    }
 
     public String nextTemp() {
 
