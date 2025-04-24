@@ -84,35 +84,47 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-
-        var rhs = exprVisitor.visit(node.getChild(1));
-
         StringBuilder code = new StringBuilder();
 
-        // code to compute the children
+        JmmNode lhs = node.getChild(0);
+        JmmNode rhsNode = node.getChild(1);
+        OllirExprResult rhs = exprVisitor.visit(rhsNode);
+
         code.append(rhs.getComputation());
 
-        // code to compute self
-        // statement has type of lhs
-        var left = node.getChild(0);
-        Type thisType = TypeUtils.getExprType(left, (JmmSymbolTable) table);
-        String typeString = ollirTypes.toOllirType(thisType);
-        var varCode = left.get("name") + typeString;
+        if (lhs.getKind().equals("ArrayAccessExpr")) {
+            // Assign to array element
+            OllirExprResult array = exprVisitor.visit(lhs.getChild(0));
+            OllirExprResult index = exprVisitor.visit(lhs.getChild(1));
 
+            code.append(array.getComputation());
+            code.append(index.getComputation());
 
-        code.append(varCode);
-        code.append(SPACE);
+            Type rhsType = TypeUtils.getExprType(rhsNode, (JmmSymbolTable) table);
+            String ollirType = ollirTypes.toOllirType(rhsType);
 
-        code.append(ASSIGN);
-        code.append(typeString);
-        code.append(SPACE);
+            code.append(String.format("%s[%s]%s :=%s %s%s",
+                    array.getCode(), index.getCode(), ollirType, ollirType,
+                    rhs.getCode(), END_STMT));
 
-        code.append(rhs.getCode());
+        } else {
+            // Regular variable assignment
+            Type thisType = TypeUtils.getExprType(lhs, (JmmSymbolTable) table);
+            String typeString = ollirTypes.toOllirType(thisType);
+            String varCode = lhs.get("name") + typeString;
 
-        code.append(END_STMT);
+            code.append(varCode)
+                    .append(SPACE)
+                    .append(ASSIGN)
+                    .append(typeString)
+                    .append(SPACE)
+                    .append(rhs.getCode())
+                    .append(END_STMT);
+        }
 
         return code.toString();
     }
+
 
 
     private String visitReturn(JmmNode node, Void unused) {

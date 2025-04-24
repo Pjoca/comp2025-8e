@@ -43,6 +43,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(STRING_LITERAL, this::visitString);
         addVisit(METHOD_CALL_EXPR, this::visitMethodCallExpr);
         addVisit(NEW_ARRAY_EXPR, this::visitNewArrayExpr);
+        addVisit(ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
         addVisit(RELATIONAL_EXPR, this::visitRelationalExpr);
         addVisit(LOGICAL_EXPR, this::visitLogicalExpr);
 
@@ -178,6 +179,30 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         return new OllirExprResult(code, computation);
     }
+
+    private OllirExprResult visitArrayAccessExpr(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+
+        // Visit the array and index expressions
+        OllirExprResult array = visit(node.getChild(0));
+        OllirExprResult index = visit(node.getChild(1));
+
+        computation.append(array.getComputation());
+        computation.append(index.getComputation());
+
+        // Infer the result type (e.g., i32)
+        Type resultType = TypeUtils.getExprType(node, (JmmSymbolTable) table);
+        String ollirType = ollirTypes.toOllirType(resultType);
+
+        String temp = ollirTypes.nextTemp();
+        String result = temp + ollirType;
+
+        computation.append(String.format("%s :=%s %s[%s]%s;\n",
+                result, ollirType, array.getCode(), index.getCode(), ollirType));
+
+        return new OllirExprResult(result, computation);
+    }
+
 
 
     private OllirExprResult visitRelationalExpr(JmmNode node, Void unused) {
