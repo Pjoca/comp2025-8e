@@ -192,6 +192,7 @@ public class ClassAnalysis extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         currentMethod = method.get("name");
+        currentListOfParams = new ArrayList<>();
 
         // Guarda se o metodo é static
         boolean isStatic = Boolean.parseBoolean(method.get("isStatic"));

@@ -47,7 +47,8 @@ public enum Kind {
     NEW_OBJECT_EXPR,
     NEW_ARRAY_EXPR,
     TYPE_CASTING,
-    THIS_EXPR
+    THIS_EXPR,
+    LENGTH_EXPR
     ;
 
 

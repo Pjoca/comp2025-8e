@@ -47,8 +47,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(CLASS_DECL, this::visitClass);
         addVisit(METHOD_DECL, this::visitMethodDecl);
         addVisit(PARAM, this::visitParam);
+        addVisit(PARAM_LIST, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(ARRAY_ASSIGN_STMT, this::visitAssignStmt);
         addVisit(IMPORT_STMT, this::visitImportStmt);
         addVisit(EXPR_STMT, this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmt);
@@ -151,9 +153,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitParam(JmmNode node, Void unused) {
-
-        var typeCode = ollirTypes.toOllirType(node.getChild(0));
-        var id = node.get("name");
+        JmmNode param;
+        if (node.getKind().equals("ParamList")) {
+            param = node.getChild(0);
+        } else {
+            param = node;
+        }
+        var typeCode = ollirTypes.toOllirType(param.getChild(0));
+        var id = param.get("name");
 
         String code = id + typeCode;
 
@@ -166,6 +173,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         boolean isPublic = node.getBoolean("isPublic", false);
         if (isPublic) {
             code.append("public ");
+        }
+
+        boolean isStatic = node.getBoolean("isStatic", false);
+        if (isStatic) {
+            code.append("static ");
         }
 
         // Set the method name in the JmmNode using TypeUtils
@@ -191,8 +203,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 .map(this::visit)
                 .collect(Collectors.joining("\n   ", "   ", ""));
         code.append(stmtsCode);
+
+        // Se o metodo for .V e não houver return explícito, adiciona ret.V;
+        if (retType.equals(".V") && node.getChildren(RETURN_STMT).isEmpty()) {
+            code.append("ret.V;");
+        }
+
         code.append(R_BRACKET);
         code.append(NL);
+
+
 
         return code.toString();
     }

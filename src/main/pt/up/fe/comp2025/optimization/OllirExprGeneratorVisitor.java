@@ -46,6 +46,8 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
         addVisit(RELATIONAL_EXPR, this::visitRelationalExpr);
         addVisit(LOGICAL_EXPR, this::visitLogicalExpr);
+        addVisit(LENGTH_EXPR, this::visitLengthExpr);
+        addVisit(NEW_OBJECT_EXPR, this::visitNewObjectExpr);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -127,7 +129,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String callPrefix;
 
         // Decide tipo da invocação
-        if (target.getCode().equals("io") || isStaticCall(targetNode)) {
+        if (target.getCode().matches("[a-zA-Z_$][a-zA-Z.\\d_$]*") || isStaticCall(targetNode)) {
             callPrefix = "invokestatic";
         } else {
             callPrefix = "invokevirtual";
@@ -145,9 +147,16 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         Type returnType = TypeUtils.getExprType(node, (JmmSymbolTable) table);
         String ollirRetType = ollirTypes.toOllirType(returnType);
 
+        // Separa o target.code caso seja igual dos dois lados
+        String targetCode = target.getCode();
+        String[] parts = target.getCode().split("\\.");
+        if (parts.length == 2 && parts[0].equals(parts[1])) {
+            targetCode = parts[0];
+        }
+
         String args = argsCode.isEmpty() ? "" : ", " + String.join(", ", argsCode);
         String code = String.format("%s(%s, \"%s\"%s)%s",
-                callPrefix, target.getCode(), methodName, args, ollirRetType);
+                callPrefix, targetCode, methodName, args, ollirRetType);
 
         return new OllirExprResult(code, computation);
     }
@@ -264,6 +273,44 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         computation.append(String.format("%s :=.bool %s %s %s;\n", resultCode, left.getCode(), operator, right.getCode()));
 
         return new OllirExprResult(resultCode, computation);
+    }
+
+
+    private OllirExprResult visitLengthExpr(JmmNode node, Void unused) {
+        OllirExprResult arrayExpr = visit(node.getChild(0));
+
+        StringBuilder computation = new StringBuilder();
+        computation.append(arrayExpr.getComputation());
+
+        String arrayCode = arrayExpr.getCode(); // código do array
+        if (!arrayCode.endsWith(".i32")) {
+            arrayCode += ".i32";
+        }
+
+        String temp = ollirTypes.nextTemp() + ".i32";
+        computation.append(temp)
+                .append(" :=.i32 arraylength(")
+                .append(arrayCode)
+                .append(").i32")
+                .append(END_STMT);
+
+        return new OllirExprResult(temp, computation);
+    }
+
+    private OllirExprResult visitNewObjectExpr(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+
+        Type nodeType = TypeUtils.getExprType(node, (JmmSymbolTable) table);
+        String objectType = ollirTypes.toOllirType(nodeType);
+        String objectName = objectType;
+        if (objectName.startsWith(".")) {
+            objectName = objectType.substring(1);
+        }
+
+        // Cria a chamada OLLIR
+        String code = String.format("new(%s)%s", objectName, objectType);
+
+        return new OllirExprResult(code, computation);
     }
 
 
