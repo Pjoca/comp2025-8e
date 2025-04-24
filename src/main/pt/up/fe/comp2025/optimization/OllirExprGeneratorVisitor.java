@@ -43,6 +43,8 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(STRING_LITERAL, this::visitString);
         addVisit(METHOD_CALL_EXPR, this::visitMethodCallExpr);
         addVisit(NEW_ARRAY_EXPR, this::visitNewArrayExpr);
+        addVisit(RELATIONAL_EXPR, this::visitRelationalExpr);
+        addVisit(LOGICAL_EXPR, this::visitLogicalExpr);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -175,6 +177,68 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
         return new OllirExprResult(code, computation);
+    }
+
+
+    private OllirExprResult visitRelationalExpr(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+
+        OllirExprResult left = visit(node.getChild(0));
+        OllirExprResult right = visit(node.getChild(1));
+
+        computation.append(left.getComputation());
+        computation.append(right.getComputation());
+
+        // Descobre o tipo base dos operandos (para o operador OLLIR correto)
+        Type leftType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
+        String typeSuffix = ollirTypes.toOllirType(leftType); // Ex: .i32
+
+        // Determina o operador com o sufixo de tipo
+        String operator = switch (node.get("op")) {
+            case "<" -> "<" + typeSuffix;
+            case ">" -> ">" + typeSuffix;
+            case "<=" -> "<=" + typeSuffix;
+            case ">=" -> ">=" + typeSuffix;
+            case "==" -> "==" + typeSuffix;
+            case "!=" -> "!=" + typeSuffix;
+            default -> throw new RuntimeException("Operador relacional desconhecido: " + node.get("op"));
+        };
+
+        // Gera um temporário para o resultado booleano
+        String temp = ollirTypes.nextTemp();
+        String resultCode = temp + ".bool";
+
+        // Cria a chamada OLLIR
+        computation.append(String.format("%s :=.bool %s %s %s;\n", resultCode, left.getCode(), operator, right.getCode()));
+
+        return new OllirExprResult(resultCode, computation);
+    }
+
+
+    private OllirExprResult visitLogicalExpr(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+
+        OllirExprResult left = visit(node.getChild(0));
+        OllirExprResult right = visit(node.getChild(1));
+
+        computation.append(left.getComputation());
+        computation.append(right.getComputation());
+
+        // Determina o operador OLLIR
+        String operator = switch (node.get("op")) {
+            case "&&" -> "&&.bool";
+            case "||" -> "||.bool";
+            default -> throw new RuntimeException("Unknown operator: " + node.get("op"));
+        };
+
+        // Gera um temporário para armazenar a operação
+        String temp = ollirTypes.nextTemp();
+        String resultCode = temp + ".bool";
+
+        // Cria a chamada OLLIR
+        computation.append(String.format("%s :=.bool %s %s %s;\n", resultCode, left.getCode(), operator, right.getCode()));
+
+        return new OllirExprResult(resultCode, computation);
     }
 
 
