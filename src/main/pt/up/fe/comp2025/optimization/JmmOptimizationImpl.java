@@ -25,19 +25,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
 
-        var root = semanticsResult.getRootNode();
-
-        boolean changed;
-        do {
-            changed = false;
-
-            var folding = new ConstantFoldingVisitor();
-            var propagation = new ConstantPropagationVisitor();
-
-            changed |= folding.visit(root);
-            changed |= propagation.visit(root);
-
-        } while (changed);
+        //TODO: Do your AST-based optimizations here
 
         return semanticsResult;
     }
