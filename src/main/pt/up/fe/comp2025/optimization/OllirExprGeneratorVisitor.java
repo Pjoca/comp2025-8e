@@ -267,28 +267,54 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitLogicalExpr(JmmNode node, Void unused) {
         StringBuilder computation = new StringBuilder();
 
+        // Left and right expressions
         OllirExprResult left = visit(node.getChild(0));
         OllirExprResult right = visit(node.getChild(1));
 
         computation.append(left.getComputation());
-        computation.append(right.getComputation());
 
-        // Determina o operador OLLIR
-        String operator = switch (node.get("op")) {
-            case "&&" -> "&&.bool";
-            case "||" -> "||.bool";
-            default -> throw new RuntimeException("Unknown operator: " + node.get("op"));
-        };
+        String tempResult = ollirTypes.nextTemp() + ".bool";
 
-        // Gera um temporário para armazenar a operação
-        String temp = ollirTypes.nextTemp();
-        String resultCode = temp + ".bool";
+        String labelShortCircuit = ollirTypes.nextLabel("shortcircuit");
+        String labelEnd = ollirTypes.nextLabel("end");
 
-        // Cria a chamada OLLIR
-        computation.append(String.format("%s :=.bool %s %s %s;\n", resultCode, left.getCode(), operator, right.getCode()));
+        String op = node.get("op");
 
-        return new OllirExprResult(resultCode, computation);
+        if (op.equals("&&")) {
+            // If left == 0 (false), skip evaluating right
+            computation.append("if (").append(left.getCode()).append(" ==.bool 0.bool) goto ").append(labelShortCircuit).append(";\n");
+
+            computation.append(right.getComputation());
+
+            computation.append("if (").append(right.getCode()).append(" ==.bool 0.bool) goto ").append(labelShortCircuit).append(";\n");
+            computation.append(tempResult).append(" :=.bool 1.bool;\n");
+            computation.append("goto ").append(labelEnd).append(";\n");
+
+            computation.append(labelShortCircuit).append(":\n");
+            computation.append(tempResult).append(" :=.bool 0.bool;\n");
+
+        } else if (op.equals("||")) {
+            // If left == 1 (true), skip evaluating right
+            computation.append("if (").append(left.getCode()).append(" ==.bool 1.bool) goto ").append(labelShortCircuit).append(";\n");
+
+            computation.append(right.getComputation());
+
+            computation.append("if (").append(right.getCode()).append(" ==.bool 1.bool) goto ").append(labelShortCircuit).append(";\n");
+            computation.append(tempResult).append(" :=.bool 0.bool;\n");
+            computation.append("goto ").append(labelEnd).append(";\n");
+
+            computation.append(labelShortCircuit).append(":\n");
+            computation.append(tempResult).append(" :=.bool 1.bool;\n");
+
+        } else {
+            throw new RuntimeException("Unknown logical operator: " + op);
+        }
+
+        computation.append(labelEnd).append(":\n");
+
+        return new OllirExprResult(tempResult, computation);
     }
+
 
 
     private OllirExprResult visitLengthExpr(JmmNode node, Void unused) {

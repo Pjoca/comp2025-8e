@@ -25,16 +25,24 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
 
-        //TODO: Do your AST-based optimizations here
+        /*var propagationVisitor = new ConstantPropagationVisitor();
+        propagationVisitor.visit(semanticsResult.getRootNode());
+
+        var foldingVisitor = new ConstantFoldingVisitor();
+        foldingVisitor.visit(semanticsResult.getRootNode());*/
 
         return semanticsResult;
     }
 
+
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
-
-        //TODO: Do your OLLIR-based optimizations here
-
+        if (ollirResult.getConfig().containsKey("registerAllocation")
+                && (Integer.parseInt(ollirResult.getConfig().get("registerAllocation")) >= 0)) {
+            int n = Integer.parseInt(ollirResult.getConfig().get("registerAllocation"));
+            Registers optimizer = new Registers(ollirResult, n);
+            optimizer.assignRegisters();
+        }
         return ollirResult;
     }
 

@@ -23,24 +23,22 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Void, Boolean> {
                 case "+" -> result = l + r;
                 case "-" -> result = l - r;
                 case "*" -> result = l * r;
-                case "/" -> result = l / r;
+                case "/" -> result = (r != 0) ? l / r : 0; // simple protection for division
                 default -> {
                     return false;
                 }
             }
 
-            // Substituir o BinaryExpr por IntegerLiteral no pai
+            // Replace the BinaryExpr node by an IntegerLiteral node
             JmmNode parent = node.getParent();
             if (parent == null) return false;
 
             int index = parent.getChildren().indexOf(node);
-            JmmNode literal = node;
-            //literal.setKind("IntegerLiteral");
-            literal.put("value", String.valueOf(result));
-            literal.getChildren().clear();
-            literal.getAttributes().remove("op");
 
-            parent.getChildren().set(index, literal);
+            /*JmmNode literal = new JmmNode("IntegerLiteral");
+            literal.put("value", String.valueOf(result));
+
+            parent.getChildren().set(index, literal);*/
             return true;
         }
 

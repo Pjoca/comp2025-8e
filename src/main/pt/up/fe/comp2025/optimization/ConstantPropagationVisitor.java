@@ -22,9 +22,11 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Void, Boolean
 
         if (expr.getKind().equals("IntegerLiteral")) {
             constantMap.put(varName, expr.get("value"));
+        } else {
+            constantMap.remove(varName); // Variable assigned to non-constant -> forget it
         }
 
-        return false;
+        return true;
     }
 
     private Boolean dealWithVarUse(JmmNode node, Void unused) {
@@ -36,14 +38,12 @@ public class ConstantPropagationVisitor extends PreorderJmmVisitor<Void, Boolean
 
             int index = parent.getChildren().indexOf(node);
 
-            // Criar novo nó IntegerLiteral
-            JmmNode literal = node;
-            //literal.setKind("IntegerLiteral");
+            // Create new IntegerLiteral node
+            /*JmmNode literal = new JmmNode("IntegerLiteral");
             literal.put("value", constantMap.get(name));
-            literal.getAttributes().remove("name");
 
-            // Substituir no pai
-            parent.getChildren().set(index, literal);
+            // Replace the VarRefExpr with the IntegerLiteral
+            parent.getChildren().set(index, literal);*/
             return true;
         }
 
