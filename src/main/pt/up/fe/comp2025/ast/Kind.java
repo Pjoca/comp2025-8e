@@ -28,6 +28,7 @@ public enum Kind {
     ASSIGN_STMT,
     RETURN_STMT,
     VAR_INIT_STMT,
+    VAR_DECL_STMT,
     EXPR,
     BINARY_EXPR,
     RELATIONAL_EXPR,
