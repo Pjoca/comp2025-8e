@@ -49,8 +49,28 @@ public enum Kind {
     NEW_ARRAY_EXPR,
     TYPE_CASTING,
     THIS_EXPR,
-    LENGTH_EXPR
+    LENGTH_EXPR,
+    IF_ELSE_STMT,
+    EXPRESSION_STMT,
+    SCOPE_STMT,
+    FIELD_ASSIGN_STMT
     ;
+
+    private static final Set<Kind> STATEMENTS = Set.of(
+            ASSIGN_STMT,
+            FIELD_ASSIGN_STMT,
+            RETURN_STMT,
+            IF_ELSE_STMT,
+            WHILE_STMT,
+            EXPRESSION_STMT,
+            SCOPE_STMT,
+            ARRAY_ASSIGN_STMT
+    );
+
+    private static final Set<Kind> ASSIGNS = Set.of(
+            ASSIGN_STMT,
+            FIELD_ASSIGN_STMT
+    );
 
 
     private final String name;
