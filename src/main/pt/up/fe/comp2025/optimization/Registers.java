@@ -5,7 +5,6 @@ import pt.up.fe.comp.jmm.ollir.OllirResult;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 public class Registers {
 
@@ -20,7 +19,6 @@ public class Registers {
     }
 
     public void assignRegisters() {
-        System.out.println("Attempting to assign up to " + n + " registers...");
 
         String ollirCode = ollirResult.getOllirCode();
         Map<String, Map<String, Set<Integer>>> methodLiveness = new HashMap<>();
@@ -28,7 +26,7 @@ public class Registers {
         Map<String, Set<String>> methodLocals = new HashMap<>();
 
         // Split OLLIR code into methods
-        Pattern methodPattern = Pattern.compile("(.+?)\\((.*?)\\) (.+?) \\{\\s*(.*)\\s*\\}");
+        Pattern methodPattern = Pattern.compile("(.+?)\\((.*?)\\) (.+?) \\{\\s*(.*)\\s*}");
         Matcher methodMatcher = methodPattern.matcher(ollirCode);
 
         while (methodMatcher.find()) {
@@ -45,46 +43,21 @@ public class Registers {
 
             Set<String> locals = new HashSet<>();
 
-            // Debugging parameter extraction for soManyRegisters
-            if (methodName.equals("soManyRegisters")) {
-                System.out.println("\n--- Debugging soManyRegisters ---");
-                System.out.println("Method Signature: " + methodSignature);
-                System.out.println("Parameters String: " + paramsStr);
-                if (!paramsStr.isEmpty()) {
-                    Arrays.stream(paramsStr.split(","))
-                            .map(String::trim)
-                            .forEach(param -> {
-                                String baseName = param.split("\\.")[0];
-                                System.out.println("Extracted Parameter: " + baseName);
-                                locals.add(baseName);
-                            });
-                }
-                System.out.println("Locals after parameters: " + locals);
-                System.out.println("Instructions:");
-                instructions.forEach(System.out::println);
-                Set<String> definedInBody = new HashSet<>();
-                for (String instruction : instructions) {
-                    Set<String> defsInInstruction = defs(instruction);
-                    System.out.println("Defs in '" + instruction + "': " + defsInInstruction);
-                    definedInBody.addAll(defsInInstruction);
-                }
-                locals.addAll(definedInBody);
-                System.out.println("Final extracted locals for soManyRegisters: " + locals);
-                System.out.println("--- End Debugging ---");
-            } else {
-                // Standard extraction for other methods
-                if (!paramsStr.isEmpty()) {
-                    Arrays.stream(paramsStr.split(","))
-                            .map(String::trim)
-                            .forEach(param -> locals.add(param.split("\\.")[0]));
-                }
-                for (String instruction : instructions) {
-                    locals.addAll(defs(instruction));
-                }
+            if (!paramsStr.isEmpty()) {
+                Arrays.stream(paramsStr.split(","))
+                        .map(String::trim)
+                        .forEach(param -> locals.add(param.split("\\.")[0]));
             }
+            for (String instruction : instructions) {
+                locals.addAll(defs(instruction));
+            }
+
             methodLocals.put(methodName, locals);
             methodLiveness.put(methodName, computeLiveness(instructions, locals));
         }
+
+        // StringBuilder to accumulate modified OLLIR code
+        StringBuilder finalModifiedOllir = new StringBuilder();
 
         for (Map.Entry<String, List<String>> entry : methodInstructions.entrySet()) {
             String methodName = entry.getKey();
@@ -92,27 +65,29 @@ public class Registers {
             Map<String, Set<Integer>> liveness = methodLiveness.get(methodName);
             Set<String> locals = methodLocals.get(methodName);
 
-            System.out.println("Locals in " + methodName + " (before graph): " + locals);
-
             Map<String, Integer> varColors = colorGraph(buildInterferenceGraph(liveness, locals), n);
 
             if (varColors != null) {
-                System.out.println("Register assignment for method " + methodName + ":");
                 Map<String, String> methodVarToRegMap = new HashMap<>();
                 for (Map.Entry<String, Integer> colorEntry : varColors.entrySet()) {
                     String varName = colorEntry.getKey();
                     String registerName = "r" + colorEntry.getValue();
-                    System.out.println("Variable " + varName + " -> " + registerName);
                     methodVarToRegMap.put(varName, registerName);
                 }
-                System.out.println("\nOriginal OLLIR for " + methodName + ":\n" + String.join(";\n", instructions) + ";\n");
-                // String modifiedOllir = applyRegisterAssignment(instructions, methodVarToRegMap);
-                // System.out.println("\nModified OLLIR for " + methodName + ":\n" + modifiedOllir + "\n");
+
+                // Apply register assignment and store the modified OLLIR code
+                String modifiedOllir = applyRegisterAssignment(instructions, methodVarToRegMap);
+                finalModifiedOllir.append(modifiedOllir).append("\n");
+
             } else {
                 System.err.println("Could not assign registers for method " + methodName + " with " + n + " registers.");
             }
         }
+
+        // Print out the final modified OLLIR code
+        System.out.println("\nFinal Modified OLLIR Code:\n" + finalModifiedOllir.toString());
     }
+
 
     private Map<String, Set<Integer>> computeLiveness(List<String> instructions, Set<String> locals) {
         Map<Integer, Set<String>> liveOut = new HashMap<>();
@@ -304,18 +279,27 @@ public class Registers {
         return coloring;
     }
 
-    // Placeholder for OLLIR modification
     private String applyRegisterAssignment(List<String> instructions, Map<String, String> varToRegMap) {
         StringBuilder modifiedOllir = new StringBuilder();
+
         for (String instruction : instructions) {
             String modifiedInstruction = instruction;
+
+            // For each variable in the varToRegMap, replace it in the instruction with the corresponding register
             for (Map.Entry<String, String> entry : varToRegMap.entrySet()) {
                 String variable = entry.getKey();
                 String register = entry.getValue();
+
+                // Replace the variable with its corresponding register
                 modifiedInstruction = modifiedInstruction.replaceAll("\\b" + Pattern.quote(variable) + "\\b", register);
             }
+
+            // Append the modified instruction to the result
             modifiedOllir.append(modifiedInstruction).append(";\n");
         }
-        return modifiedOllir.toString().trim();
+
+        return modifiedOllir.toString();
     }
+
+
 }
