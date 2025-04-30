@@ -3,8 +3,10 @@ package pt.up.fe.comp2025.optimization;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp2025.ConfigOptions;
 
 import java.util.Collections;
+import java.util.HashMap;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -24,12 +26,22 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
+        // Verifica se a flag -o está ativa
+        boolean shouldOptimize = semanticsResult.getConfig()
+                .getOrDefault(ConfigOptions.getOptimize(), "false")
+                .equals("true");
 
-        /*var propagationVisitor = new ConstantPropagationVisitor();
-        propagationVisitor.visit(semanticsResult.getRootNode());
+        if (!shouldOptimize) {
+            return semanticsResult; // Retorna sem otimizações se -o não estiver presente
+        }
 
-        var foldingVisitor = new ConstantFoldingVisitor();
-        foldingVisitor.visit(semanticsResult.getRootNode());*/
+        // Apply constant propagation
+        ConstantPropagationVisitor propagationVisitor = new ConstantPropagationVisitor(semanticsResult.getSymbolTable());
+        propagationVisitor.visit(semanticsResult.getRootNode(), new HashMap<>());
+
+        ConstantFoldingVisitor foldingVisitor = new ConstantFoldingVisitor();
+        foldingVisitor.visit(semanticsResult.getRootNode());
+
 
         return semanticsResult;
     }

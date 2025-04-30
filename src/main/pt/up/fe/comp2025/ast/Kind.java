@@ -31,6 +31,7 @@ public enum Kind {
     VAR_DECL_STMT,
     EXPR,
     BINARY_EXPR,
+    UNARY_EXPR,
     RELATIONAL_EXPR,
     LOGICAL_EXPR,
     INTEGER_LITERAL,
