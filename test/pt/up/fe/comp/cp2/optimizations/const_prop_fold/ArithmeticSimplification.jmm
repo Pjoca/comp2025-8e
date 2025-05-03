@@ -1,0 +1,6 @@
+class ArithmeticSimplification {
+    public static void main(String[] args) {
+        int a;
+        a = 6 * 7;
+    }
+}

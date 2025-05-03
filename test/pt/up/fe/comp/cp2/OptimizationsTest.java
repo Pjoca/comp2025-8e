@@ -68,7 +68,6 @@ public class OptimizationsTest {
         CpUtils.assertNotEquals("Expected registers of variables 'a' and 'b' to be different", aReg, varTable.get("b").getVirtualReg(), optimized);
     }
 
-
     @Test
     public void regAllocSequence() {
 
@@ -180,4 +179,19 @@ public class OptimizationsTest {
         CpUtils.assertFindLiteral("15", method, optimized);
     }
 
+    @Test
+    public void arithmeticSimplification() {
+        String filename = "const_prop_fold/ArithmeticSimplification.jmm";
+
+        var original = getOllirResult(filename);
+        var optimized = getOllirResultOpt(filename);
+
+        CpUtils.assertTrue("Expected code to change with -o flag\n\nOriginal code:\n" + original.getOllirCode(),
+                !original.getOllirCode().equals(optimized.getOllirCode()), optimized);
+
+        var method = CpUtils.getMethod(optimized, "main");
+
+        // Esperamos encontrar o resultado da expressão já avaliado
+        CpUtils.assertFindLiteral("42", method, optimized);
+    }
 }
