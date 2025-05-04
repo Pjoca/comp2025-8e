@@ -1,0 +1,9 @@
+class SimpleThis {
+    int foo(int a) {
+        return a;
+    }
+
+    int bar() {
+        return this.foo(1);
+    }
+}

@@ -142,6 +142,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitReturn(JmmNode node, Void unused) {
         Type retType = TypeUtils.getExprType(node.getChild(0), (JmmSymbolTable) table);
         StringBuilder code = new StringBuilder();
+        String type = ollirTypes.toOllirType(retType);
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
         code.append(expr.getComputation());
@@ -165,11 +166,22 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append("ret").append(ollirTypes.toOllirType(retType)).append(" ").append(tmp)
                     .append(ollirTypes.toOllirType(retType)).append(END_STMT);
         } else {
-            code.append("ret");
-            code.append(ollirTypes.toOllirType(retType));
-            code.append(SPACE);
-            code.append(expr.getCode());
-            code.append(END_STMT);
+            if (!expr.getComputation().isEmpty() || expr.getCode().contains("invoke")) {
+                String temp = ollirTypes.nextTemp() + type;
+                code.append(temp).append(" :=").append(type);
+                code.append(SPACE).append(expr.getCode()).append(END_STMT);
+                code.append("ret");
+                code.append(type);
+                code.append(SPACE);
+                code.append(temp);
+                code.append(END_STMT);
+            } else {
+                code.append("ret");
+                code.append(type);
+                code.append(SPACE);
+                code.append(expr.getCode());
+                code.append(END_STMT);
+            }
         }
 
         return code.toString();
@@ -179,6 +191,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitParam(JmmNode param, Void unused) {
         var typeCode = ollirTypes.toOllirType(param.getChild(0));
         var id = param.get("name");
+
+        if (param.getKind().equals("VarArgsParam")) {
+            typeCode = ".array" + typeCode;
+        }
 
         String code = id + typeCode;
 
@@ -197,6 +213,22 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         boolean isStatic = node.getBoolean("isStatic", false);
         if (isStatic) {
             code.append("static ");
+        }
+
+        var listParams = node.getChildren(PARAM_LIST);
+        boolean isVarArg = false;
+        for (var param : listParams) {
+            int lastChild = param.getNumChildren() - 1;
+            if (param.getKind().equals("ParamList") &&
+                    param.getChild(lastChild).getKind().equals("VarArgsParam")) {
+                isVarArg = true;
+            }
+            if (param.getKind().equals("VarArgsParam")) {
+                isVarArg = true;
+            }
+        }
+        if (isVarArg) {
+            code.append("varargs ");
         }
 
         // Set the method name in the JmmNode using TypeUtils

@@ -48,6 +48,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(LOGICAL_EXPR, this::visitLogicalExpr);
         addVisit(LENGTH_EXPR, this::visitLengthExpr);
         addVisit(NEW_OBJECT_EXPR, this::visitNewObjectExpr);
+        addVisit(THIS_EXPR, this::visitThisExpr);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -166,20 +167,51 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
             }
         }
 
+        if (hasVarArgsParams(methodName)) {
+            // Cria array temporário com os argumentos
+            int paramSize = table.getParameters(methodName).size() - 1;
+            int numArgs = (node.getNumChildren() - paramSize) - 1;
+            String arrayTemp = ollirTypes.nextTemp() + ".array.i32";
+            String arrayAlloc = arrayTemp + " :=.array.i32 new(array, " + numArgs + ".i32).array.i32;\n";
+            computation.append(arrayAlloc);
+
+            for (int i = 1; i < numArgs + 1; i++) {
+                int index = i + paramSize;
+                OllirExprResult arg = visit(node.getChild(index));
+                computation.append(arg.getComputation());
+
+                String assign = arrayTemp + "[" + (i - 1) + ".i32].i32 :=.i32 " + arg.getCode() + ";\n";
+                computation.append(assign);
+            }
+
+            argsCode.clear();
+            argsCode.add(arrayTemp);
+        }
+
         Type returnType = TypeUtils.getExprType(node, (JmmSymbolTable) table);
         String ollirRetType = ollirTypes.toOllirType(returnType);
 
         String args = argsCode.isEmpty() ? "" : ", " + String.join(", ", argsCode);
-        String code = String.format("   %s(%s, \"%s\"%s)%s", callPrefix, targetCode, methodName, args, ollirRetType);
+        String code = String.format(" %s(%s, \"%s\"%s)%s", callPrefix, targetCode, methodName, args, ollirRetType);
 
         return new OllirExprResult(code, computation);
     }
-
 
     // Verifica se é chamada estática
     private boolean isStaticCall(JmmNode targetNode) {
         return targetNode.getKind().equals("VarRefExpr") &&
                 (targetNode.get("name").equals("io") || targetNode.get("name").equals("System"));
+    }
+
+    private boolean hasVarArgsParams(String methodName) {
+        if (table.getParameters(methodName) != null) {
+            for (var param : table.getParameters(methodName)) {
+                if (param.getType().hasAttribute("VarArgsType")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
 
@@ -353,6 +385,17 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         return new OllirExprResult(code, computation);
     }
+
+    private OllirExprResult visitThisExpr(JmmNode node, Void unused) {
+        String id = "this";
+        Type type = TypeUtils.getExprType(node, (JmmSymbolTable) table);
+        String ollirType = ollirTypes.toOllirType(type);
+
+        String code = id + ollirType;
+
+        return new OllirExprResult(code);
+    }
+
 
 
 

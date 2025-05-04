@@ -118,21 +118,7 @@ public class JmmSymbolTableBuilder {
                         varDecl.get("name")))
                 .toList();
     }
-/*
-    private List<String> buildImports(JmmNode root) {
-        List<String> importsList = new ArrayList<>();
-        for (JmmNode node : root.getChildren(IMPORT_STMT)) {
-            List<String> importParts = new ArrayList<>();
-            importParts.add(node.get("name"));
-            System.out.println("Imports Node: " + node);
-            for (JmmNode subNode : node.getChildren(ID)) {
-                importParts.add(subNode.get("subname"));
-            }
-            importsList.add(String.join(".", importParts));
-        }
-        return importsList;
-    }
-*/
+
     private List<String> buildImports(JmmNode root) {
         List<String> importsList = new ArrayList<>();
         for (JmmNode node : root.getChildren(IMPORT_STMT)) {

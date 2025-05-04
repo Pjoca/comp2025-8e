@@ -342,4 +342,17 @@ public class OllirTest {
         CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
     }
 
+    // Testes Extras
+
+    @Test
+    public void simpleVarArgs() {
+        var result = getOllirResult("extra/SimpleVarArgs.jmm");
+        System.out.println(result.getOllirCode());
+    }
+
+    @Test
+    public void simpleThis() {
+        var result = getOllirResult("extra/SimpleThis.jmm");
+        System.out.println(result.getOllirCode());
+    }
 }
