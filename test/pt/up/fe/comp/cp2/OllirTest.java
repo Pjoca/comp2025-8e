@@ -355,4 +355,10 @@ public class OllirTest {
         var result = getOllirResult("extra/SimpleThis.jmm");
         System.out.println(result.getOllirCode());
     }
+
+    @Test
+    public void newObjectExpr() {
+        var result = getOllirResult("extra/NewObjectExpr.jmm");
+        System.out.println(result.getOllirCode());
+    }
 }

@@ -1,305 +1,461 @@
 package pt.up.fe.comp2025.optimization;
 
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp.jmm.report.Report;
+import pt.up.fe.comp.jmm.report.ReportType;
+import pt.up.fe.comp.jmm.report.Stage;
 
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class Registers {
+    private final OllirResult originalResult;
+    private final int registerLimit;
 
-    private final OllirResult ollirResult;
-    private final int n;
-    private final Map<String, String> varToRegMap = new HashMap<>();
-    private int nextRegister = 0;
-
-    public Registers(OllirResult ollirResult, int n) {
-        this.ollirResult = ollirResult;
-        this.n = n;
+    public Registers(OllirResult originalResult, int registerLimit) {
+        this.originalResult = originalResult;
+        this.registerLimit = registerLimit;
     }
 
-    public void assignRegisters() {
-
-        String ollirCode = ollirResult.getOllirCode();
-        Map<String, Map<String, Set<Integer>>> methodLiveness = new HashMap<>();
-        Map<String, List<String>> methodInstructions = new HashMap<>();
-        Map<String, Set<String>> methodLocals = new HashMap<>();
-
-        // Split OLLIR code into methods
-        Pattern methodPattern = Pattern.compile("(.+?)\\((.*?)\\) (.+?) \\{\\s*(.*)\\s*}");
-        Matcher methodMatcher = methodPattern.matcher(ollirCode);
-
-        while (methodMatcher.find()) {
-            String methodSignature = methodMatcher.group(1).trim();
-            String methodName = methodSignature.split("\\(")[0].split("\\s+")[2];
-            String paramsStr = methodMatcher.group(2).trim();
-            String methodBody = methodMatcher.group(4);
-
-            List<String> instructions = Arrays.stream(methodBody.split(";\\s*"))
-                    .map(String::trim)
-                    .filter(s -> !s.isEmpty())
-                    .toList();
-            methodInstructions.put(methodName, instructions);
-
-            Set<String> locals = new HashSet<>();
-
-            if (!paramsStr.isEmpty()) {
-                Arrays.stream(paramsStr.split(","))
-                        .map(String::trim)
-                        .forEach(param -> locals.add(param.split("\\.")[0]));
-            }
-            for (String instruction : instructions) {
-                locals.addAll(defs(instruction));
-            }
-
-            methodLocals.put(methodName, locals);
-            methodLiveness.put(methodName, computeLiveness(instructions, locals));
+    public OllirResult optimize() {
+        if (registerLimit == -1) {
+            return originalResult;
         }
 
-        // StringBuilder to accumulate modified OLLIR code
-        StringBuilder finalModifiedOllir = new StringBuilder();
+        Map<String, String> registerMapping = computeRegisterMapping(originalResult, registerLimit);
+        String optimizedCode = originalResult.getOllirCode();
+        OllirResult optimizedResult = new OllirResult(optimizedCode, originalResult.getConfig());
 
-        for (Map.Entry<String, List<String>> entry : methodInstructions.entrySet()) {
-            String methodName = entry.getKey();
-            List<String> instructions = entry.getValue();
-            Map<String, Set<Integer>> liveness = methodLiveness.get(methodName);
-            Set<String> locals = methodLocals.get(methodName);
+        try {
+            var ollirClass = optimizedResult.getOllirClass();
 
-            Map<String, Integer> varColors = colorGraph(buildInterferenceGraph(liveness, locals), n);
+            for (var method : ollirClass.getMethods()) {
+                var variableTable = method.getVarTable();
+                Map<Integer, List<String>> registerUsage = new HashMap<>();
 
-            if (varColors != null) {
-                Map<String, String> methodVarToRegMap = new HashMap<>();
-                for (Map.Entry<String, Integer> colorEntry : varColors.entrySet()) {
-                    String varName = colorEntry.getKey();
-                    String registerName = "r" + colorEntry.getValue();
-                    methodVarToRegMap.put(varName, registerName);
+                for (var entry : registerMapping.entrySet()) {
+                    String varName = entry.getKey();
+                    String regAssignment = entry.getValue();
+
+                    String baseVar = varName.contains(".") ?
+                            varName.substring(0, varName.indexOf('.')) : varName;
+
+                    if (variableTable.containsKey(baseVar)) {
+                        if (regAssignment.startsWith("r")) {
+                            int regNum = Integer.parseInt(
+                                    regAssignment.substring(1, regAssignment.indexOf('.')));
+
+                            variableTable.get(baseVar).setVirtualReg(regNum);
+                            registerUsage.computeIfAbsent(regNum, k -> new ArrayList<>())
+                                    .add(baseVar);
+                        }
+                    }
                 }
 
-                // Apply register assignment and store the modified OLLIR code
-                String modifiedOllir = applyRegisterAssignment(instructions, methodVarToRegMap);
-                finalModifiedOllir.append(modifiedOllir).append("\n");
+                int spillReg = findAvailableRegister(registerUsage);
 
-            } else {
-                System.err.println("Could not assign registers for method " + methodName + " with " + n + " registers.");
+                for (var varEntry : variableTable.entrySet()) {
+                    var descriptor = varEntry.getValue();
+                    if (descriptor.getVirtualReg() == -1) {
+                        descriptor.setVirtualReg(spillReg);
+                        registerUsage.computeIfAbsent(spillReg, k -> new ArrayList<>())
+                                .add(varEntry.getKey());
+                    }
+                }
+            }
+
+            return optimizedResult;
+        } catch (Exception e) {
+            originalResult.getReports().add(new Report(
+                    ReportType.ERROR, Stage.OPTIMIZATION,
+                    -1, -1,
+                    "Register optimization failed: " + e.getMessage()
+            ));
+            return originalResult;
+        }
+    }
+
+    private int findAvailableRegister(Map<Integer, List<String>> registerUsage) {
+        int reg = 1;
+        while (registerUsage.containsKey(reg)) {
+            reg++;
+        }
+        return reg;
+    }
+
+    private static class InstructionData {
+        final int id;
+        final String code;
+        final Set<String> definedVars = new HashSet<>();
+        final Set<String> usedVars = new HashSet<>();
+        Set<String> liveIn = new HashSet<>();
+        Set<String> liveOut = new HashSet<>();
+        final List<Integer> nextInstructions = new ArrayList<>();
+        final List<Integer> prevInstructions = new ArrayList<>();
+
+        InstructionData(int id, String code) {
+            this.id = id;
+            this.code = code.trim();
+        }
+    }
+
+    private static final Pattern VAR_PATTERN = Pattern.compile("([a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)*)");
+    private static final Pattern ASSIGNMENT_PATTERN = Pattern.compile("^([^\\s:]+)\\s*:=\\..*");
+    private static final Pattern METHOD_CALL_PATTERN = Pattern.compile("invoke\\w+\\(([^,)]+)(?:,.*)?\\)");
+    private static final Pattern JUMP_PATTERN = Pattern.compile("goto\\s+(\\w+);");
+    private static final Pattern CONDITIONAL_JUMP_PATTERN = Pattern.compile("if\\s*\\((.*)\\)\\s*goto\\s+(\\w+);");
+    private static final Pattern LABEL_DEF_PATTERN = Pattern.compile("^(\\w+):");
+    private static final Pattern RETURN_VALUE_PATTERN = Pattern.compile("ret\\.\\w+\\s+(.*);");
+
+    public static Map<String, String> computeRegisterMapping(OllirResult result, int maxRegisters) {
+        performLivenessAnalysis(result);
+        Map<String, Set<String>> interferenceMap = createInterferenceGraph(result.getOllirCode());
+        return assignRegisters(interferenceMap, maxRegisters);
+    }
+
+    private static Map<String, Set<String>> createInterferenceGraph(String ollirCode) {
+        Map<String, Set<String>> graph = new HashMap<>();
+        Map<String, List<InstructionData>> methodData = extractMethodInstructions(ollirCode);
+
+        for (var methodEntry : methodData.entrySet()) {
+            List<InstructionData> instructions = methodEntry.getValue();
+            Set<String> allVariables = collectAllVariables(instructions);
+
+            for (String var : allVariables) {
+                graph.putIfAbsent(var, new HashSet<>());
+            }
+
+            for (InstructionData instr : instructions) {
+                for (String definedVar : instr.definedVars) {
+                    for (String liveVar : instr.liveOut) {
+                        if (!definedVar.equals(liveVar)) {
+                            addInterference(graph, definedVar, liveVar);
+                        }
+                    }
+                }
             }
         }
 
-        // Print out the final modified OLLIR code
-        System.out.println("\nFinal Modified OLLIR Code:\n" + finalModifiedOllir.toString());
+        return graph;
     }
 
+    private static Set<String> collectAllVariables(List<InstructionData> instructions) {
+        Set<String> vars = new HashSet<>();
+        for (InstructionData instr : instructions) {
+            vars.addAll(instr.usedVars);
+            vars.addAll(instr.definedVars);
+        }
+        return vars;
+    }
 
-    private Map<String, Set<Integer>> computeLiveness(List<String> instructions, Set<String> locals) {
-        Map<Integer, Set<String>> liveOut = new HashMap<>();
-        for (int i = 0; i < instructions.size(); i++) {
-            liveOut.put(i, new HashSet<>());
+    private static void addInterference(Map<String, Set<String>> graph, String var1, String var2) {
+        graph.computeIfAbsent(var1, k -> new HashSet<>()).add(var2);
+        graph.computeIfAbsent(var2, k -> new HashSet<>()).add(var1);
+    }
+
+    private static Map<String, List<InstructionData>> extractMethodInstructions(String ollirCode) {
+        Map<String, List<InstructionData>> methodMap = new HashMap<>();
+        String[] methodSections = ollirCode.split("\\.method");
+
+        for (int i = 1; i < methodSections.length; i++) {
+            String methodSection = methodSections[i];
+            Matcher methodMatcher = Pattern.compile("\\s*(public\\s+)?([\\w<>]+)\\s+(\\w+)\\s*\\(")
+                    .matcher(methodSection);
+
+            if (!methodMatcher.find()) continue;
+            String methodName = methodMatcher.group(3);
+
+            int start = methodSection.indexOf('{');
+            int end = methodSection.lastIndexOf('}');
+            if (start == -1 || end <= start) continue;
+
+            String methodBody = methodSection.substring(start + 1, end).trim();
+            List<String> codeLines = Arrays.stream(methodBody.split("\n"))
+                    .map(String::trim)
+                    .filter(line -> !line.isEmpty())
+                    .collect(Collectors.toList());
+
+            List<InstructionData> instructions = new ArrayList<>();
+            Map<String, Integer> labelMap = new HashMap<>();
+            int idCounter = 0;
+
+            for (String line : codeLines) {
+                Matcher labelMatcher = LABEL_DEF_PATTERN.matcher(line);
+                if (labelMatcher.find()) {
+                    labelMap.put(labelMatcher.group(1), idCounter);
+                    line = line.substring(labelMatcher.end()).trim();
+                    if (line.isEmpty()) continue;
+                }
+
+                instructions.add(new InstructionData(idCounter++, line));
+            }
+
+            if (!instructions.isEmpty()) {
+                computeDefUseSets(instructions);
+                buildControlFlowGraph(instructions, labelMap);
+                computeLiveRanges(instructions);
+                methodMap.put(methodName, instructions);
+            }
         }
 
+        return methodMap;
+    }
+
+    private static Map<String, String> assignRegisters(Map<String, Set<String>> interferenceGraph, int maxRegs) {
+        Map<String, String> allocation = new HashMap<>();
+        List<String> variables = interferenceGraph.keySet().stream()
+                .filter(var -> var.contains(".") && !var.startsWith("."))
+                .sorted((v1, v2) ->
+                        Integer.compare(
+                                interferenceGraph.getOrDefault(v2, Collections.emptySet()).size(),
+                                interferenceGraph.getOrDefault(v1, Collections.emptySet()).size()
+                        ))
+                .collect(Collectors.toList());
+
+        if (variables.contains("ret.i32")) {
+            allocation.put("ret.i32", "r1.i32");
+            variables.remove("ret.i32");
+        } else if (variables.contains("ret.V")) {
+            allocation.put("ret.V", "r1");
+            variables.remove("ret.V");
+        }
+
+        for (String var : variables) {
+            String type = var.substring(var.indexOf('.'));
+            Set<Integer> blockedRegs = new HashSet<>();
+
+            for (String neighbor : interferenceGraph.getOrDefault(var, Collections.emptySet())) {
+                String reg = allocation.get(neighbor);
+                if (reg != null && reg.startsWith("r")) {
+                    int regNum = Integer.parseInt(
+                            reg.substring(1, reg.indexOf('.') > 0 ? reg.indexOf('.') : reg.length()));
+                    blockedRegs.add(regNum);
+                }
+            }
+
+            int regNum = 1;
+            while (blockedRegs.contains(regNum) && regNum <= maxRegs) {
+                regNum++;
+            }
+
+            if (regNum <= maxRegs) {
+                allocation.put(var, "r" + regNum + type);
+            }
+        }
+
+        List<String> remainingVars = variables.stream()
+                .filter(v -> !allocation.containsKey(v))
+                .collect(Collectors.toList());
+
+        for (String var : remainingVars) {
+            String type = var.substring(var.indexOf('.'));
+            Set<Integer> conflictingRegs = new HashSet<>();
+
+            for (String neighbor : interferenceGraph.getOrDefault(var, Collections.emptySet())) {
+                String reg = allocation.get(neighbor);
+                if (reg != null && reg.startsWith("r")) {
+                    int regNum = Integer.parseInt(
+                            reg.substring(1, reg.indexOf('.') > 0 ? reg.indexOf('.') : reg.length()));
+                    conflictingRegs.add(regNum);
+                }
+            }
+
+            int regNum = maxRegs + 1;
+            while (conflictingRegs.contains(regNum)) {
+                regNum++;
+            }
+
+            allocation.put(var, "r" + regNum + type);
+        }
+
+        return allocation;
+    }
+
+    public static void performLivenessAnalysis(OllirResult result) {
+        String[] methods = result.getOllirCode().split("\\.method");
+        for (int i = 1; i < methods.length; i++) {
+            analyzeMethodCode(".method" + methods[i]);
+        }
+    }
+
+    private static void analyzeMethodCode(String methodCode) {
+        Matcher headerMatcher = Pattern.compile("\\.method\\s+(public\\s+)?(\\w+)\\((.*?)\\)(.*?)\\{")
+                .matcher(methodCode);
+        if (!headerMatcher.find()) return;
+
+        String methodName = headerMatcher.group(2);
+        int bodyStart = methodCode.indexOf('{') + 1;
+        int bodyEnd = methodCode.lastIndexOf('}');
+
+        if (bodyStart <= 0 || bodyEnd < bodyStart) return;
+
+        String methodBody = methodCode.substring(bodyStart, bodyEnd).trim();
+        String[] lines = methodBody.split("\n");
+
+        List<InstructionData> instructions = new ArrayList<>();
+        Map<String, Integer> labelMap = new HashMap<>();
+        int idCounter = 0;
+
+        for (String line : lines) {
+            line = line.trim();
+            if (line.isEmpty()) continue;
+
+            Matcher labelMatcher = LABEL_DEF_PATTERN.matcher(line);
+            if (labelMatcher.find()) {
+                labelMap.put(labelMatcher.group(1), idCounter);
+                line = line.substring(labelMatcher.end()).trim();
+                if (line.isEmpty()) continue;
+            }
+
+            instructions.add(new InstructionData(idCounter++, line));
+        }
+
+        if (instructions.isEmpty()) return;
+
+        computeDefUseSets(instructions);
+        buildControlFlowGraph(instructions, labelMap);
+        computeLiveRanges(instructions);
+    }
+
+    private static void computeDefUseSets(List<InstructionData> instructions) {
+        for (InstructionData instr : instructions) {
+            String code = instr.code;
+
+            Matcher assignMatcher = ASSIGNMENT_PATTERN.matcher(code);
+            if (assignMatcher.find()) {
+                String targetVar = assignMatcher.group(1);
+                if (!targetVar.contains("(")) {
+                    instr.definedVars.add(targetVar);
+                }
+            }
+
+            List<String> potentialUses = new ArrayList<>();
+            Matcher varMatcher = VAR_PATTERN.matcher(code);
+            while (varMatcher.find()) {
+                potentialUses.add(varMatcher.group(1));
+            }
+
+            if (!instr.definedVars.isEmpty()) {
+                potentialUses.remove(instr.definedVars.iterator().next());
+            }
+
+            potentialUses.removeIf(v -> v.matches("\\d+(\\.\\w+)?|true|false|this"));
+
+            Matcher callMatcher = METHOD_CALL_PATTERN.matcher(code);
+            if (callMatcher.find()) {
+                String target = callMatcher.group(1);
+                if (!target.matches("\\d+(\\.\\w+)?|true|false")) {
+                    instr.usedVars.add(target);
+                }
+            }
+
+            Matcher ifMatcher = CONDITIONAL_JUMP_PATTERN.matcher(code);
+            if (ifMatcher.find()) {
+                String condition = ifMatcher.group(1);
+                Matcher condVarMatcher = VAR_PATTERN.matcher(condition);
+                while (condVarMatcher.find()) {
+                    String v = condVarMatcher.group(1);
+                    if (!v.matches("\\d+(\\.\\w+)?|true|false|this")) {
+                        instr.usedVars.add(v);
+                    }
+                }
+            }
+
+            Matcher returnMatcher = RETURN_VALUE_PATTERN.matcher(code);
+            if (returnMatcher.find()) {
+                String returnVal = returnMatcher.group(1);
+                if (!returnVal.isEmpty() && !returnVal.matches("\\d+(\\.\\w+)?|true|false")) {
+                    instr.usedVars.add(returnVal);
+                }
+            }
+
+            for (String v : potentialUses) {
+                if (!v.isEmpty() && !instr.definedVars.contains(v)) {
+                    instr.usedVars.add(v);
+                }
+            }
+        }
+    }
+
+    private static void buildControlFlowGraph(List<InstructionData> instructions, Map<String, Integer> labelMap) {
+        int count = instructions.size();
+        for (int i = 0; i < count; i++) {
+            InstructionData current = instructions.get(i);
+            String code = current.code;
+            boolean terminates = false;
+
+            Matcher gotoMatcher = JUMP_PATTERN.matcher(code);
+            Matcher ifMatcher = CONDITIONAL_JUMP_PATTERN.matcher(code);
+            Matcher returnMatcher = RETURN_VALUE_PATTERN.matcher(code);
+
+            if (gotoMatcher.find()) {
+                String label = gotoMatcher.group(1);
+                if (labelMap.containsKey(label)) {
+                    int target = labelMap.get(label);
+                    current.nextInstructions.add(target);
+                    instructions.get(target).prevInstructions.add(current.id);
+                }
+                terminates = true;
+            } else if (ifMatcher.find()) {
+                if (i + 1 < count) {
+                    current.nextInstructions.add(i + 1);
+                    instructions.get(i + 1).prevInstructions.add(current.id);
+                }
+                String label = ifMatcher.group(2);
+                if (labelMap.containsKey(label)) {
+                    int target = labelMap.get(label);
+                    current.nextInstructions.add(target);
+                    instructions.get(target).prevInstructions.add(current.id);
+                }
+            } else if (returnMatcher.find() || code.startsWith("ret.")) {
+                terminates = true;
+            }
+
+            if (!terminates && i + 1 < count) {
+                if (!current.nextInstructions.contains(i + 1)) {
+                    current.nextInstructions.add(i + 1);
+                    instructions.get(i + 1).prevInstructions.add(current.id);
+                }
+            }
+        }
+    }
+
+    private static void computeLiveRanges(List<InstructionData> instructions) {
         boolean changed;
+        int iterations = 0;
+        int maxIterations = 10;
+
         do {
             changed = false;
-            for (int i = instructions.size() - 1; i >= 0; i--) {
-                String instruction = instructions.get(i);
-                Set<String> liveAfter = new HashSet<>();
+            iterations++;
 
-                if (i < instructions.size() - 1) {
-                    liveAfter.addAll(liveOut.get(i + 1));
+            for (int i = instructions.size() - 1; i >= 0; i--) {
+                InstructionData current = instructions.get(i);
+
+                Set<String> newOut = new HashSet<>();
+                for (int nextId : current.nextInstructions) {
+                    if (nextId < instructions.size()) {
+                        newOut.addAll(instructions.get(nextId).liveIn);
+                    }
                 }
 
-                Set<String> newLive = new HashSet<>(liveAfter);
-                newLive.removeAll(defs(instruction));
-                newLive.addAll(uses(instruction));
+                if (!current.liveOut.equals(newOut)) {
+                    current.liveOut = new HashSet<>(newOut);
+                    changed = true;
+                }
 
-                if (!liveOut.get(i).equals(newLive)) {
-                    liveOut.put(i, newLive);
+                Set<String> newIn = new HashSet<>(current.usedVars);
+                Set<String> outMinusDef = new HashSet<>(current.liveOut);
+                outMinusDef.removeAll(current.definedVars);
+                newIn.addAll(outMinusDef);
+
+                if (!current.liveIn.equals(newIn)) {
+                    current.liveIn = new HashSet<>(newIn);
                     changed = true;
                 }
             }
-        } while (changed);
-
-        Map<String, Set<Integer>> liveness = new HashMap<>();
-        for (String local : locals) {
-            liveness.put(local, new HashSet<>());
-            for (int i = 0; i < instructions.size(); i++) {
-                if (liveOut.get(i).contains(local) || defs(instructions.get(i)).contains(local) || uses(instructions.get(i)).contains(local)) {
-                    liveness.get(local).add(i);
-                }
-            }
-        }
-        return liveness;
+        } while (changed && iterations < maxIterations);
     }
-
-    private Set<String> defs(String instruction) {
-        Set<String> defs = new HashSet<>();
-        Pattern assignmentPattern = Pattern.compile("(.+?) := .+");
-        Matcher assignmentMatcher = assignmentPattern.matcher(instruction);
-        if (assignmentMatcher.matches()) {
-            defs.add(assignmentMatcher.group(1).split(" ")[0]); // Get the variable name before the type
-        }
-        return defs;
-    }
-
-    private Set<String> uses(String instruction) {
-        Set<String> uses = new HashSet<>();
-        Pattern usePattern = Pattern.compile("\\b([a-zA-Z_][a-zA-Z0-9_]*)\\.[a-zA-Z]+\\b");
-        Matcher useMatcher = usePattern.matcher(instruction);
-        while (useMatcher.find()) {
-            uses.add(useMatcher.group(1));
-        }
-
-        Pattern simpleVarPattern = Pattern.compile("\\b([a-zA-Z_][a-zA-Z0-9_]*)::[a-zA-Z]+\\b");
-        Matcher simpleVarMatcher = simpleVarPattern.matcher(instruction);
-        while (simpleVarMatcher.find()) {
-            uses.add(simpleVarMatcher.group(1));
-        }
-
-        Pattern callArgPattern = Pattern.compile("(.+?)\\(.+?\\)");
-        Matcher callArgMatcher = callArgPattern.matcher(instruction);
-        if (callArgMatcher.matches()) {
-            String argsPart = instruction.substring(instruction.indexOf('(') + 1, instruction.lastIndexOf(')'));
-            Arrays.stream(argsPart.split(","))
-                    .map(String::trim)
-                    .forEach(arg -> {
-                        String[] parts = arg.split("::");
-                        if (parts.length == 2 && parts[0].matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
-                            uses.add(parts[0]);
-                        }
-                    });
-        }
-
-        Pattern binaryOpPattern = Pattern.compile("(.+) := (.+) [+\\-*/%<&>|] (.+)");
-        Matcher binaryOpMatcher = binaryOpPattern.matcher(instruction);
-        if (binaryOpMatcher.matches()) {
-            String[] operands = {binaryOpMatcher.group(2).split("::")[0].trim(), binaryOpMatcher.group(3).split("::")[0].trim()};
-            for (String operand : operands) {
-                if (operand.matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
-                    uses.add(operand);
-                }
-            }
-        }
-
-        Pattern unaryOpPattern = Pattern.compile("(.+) := (!|-) (.+)");
-        Matcher unaryOpMatcher = unaryOpPattern.matcher(instruction);
-        if (unaryOpMatcher.matches()) {
-            String operand = unaryOpMatcher.group(3).split("::")[0].trim();
-            if (operand.matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
-                uses.add(operand);
-            }
-        }
-
-        Pattern loadStorePattern = Pattern.compile("(.+) := (.+)\\[(.+)\\]|(.+)\\[(.+)\\] := (.+)");
-        Matcher loadStoreMatcher = loadStorePattern.matcher(instruction);
-        if (loadStoreMatcher.matches()) {
-            if (loadStoreMatcher.group(2) != null && loadStoreMatcher.group(3) != null) { // Load
-                String array = loadStoreMatcher.group(2).split("::")[0].trim();
-                String index = loadStoreMatcher.group(3).split("::")[0].trim();
-                if (array.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(array);
-                if (index.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(index);
-            } else if (loadStoreMatcher.group(4) != null && loadStoreMatcher.group(5) != null && loadStoreMatcher.group(6) != null) { // Store
-                String array = loadStoreMatcher.group(4).split("::")[0].trim();
-                String index = loadStoreMatcher.group(5).split("::")[0].trim();
-                String value = loadStoreMatcher.group(6).split("::")[0].trim();
-                if (array.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(array);
-                if (index.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(index);
-                if (value.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(value);
-            }
-        }
-
-        Pattern returnPattern = Pattern.compile("return (.+)");
-        Matcher returnMatcher = returnPattern.matcher(instruction);
-        if (returnMatcher.matches()) {
-            String value = returnMatcher.group(1).split("::")[0].trim();
-            if (value.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(value);
-        }
-
-        Pattern putFieldPattern = Pattern.compile("putfield\\((.+?), (.+?), (.+?)\\)");
-        Matcher putFieldMatcher = putFieldPattern.matcher(instruction);
-        if (putFieldMatcher.matches()) {
-            String obj = putFieldMatcher.group(1).split("::")[0].trim();
-            String field = putFieldMatcher.group(2).split("::")[0].trim();
-            String value = putFieldMatcher.group(3).split("::")[0].trim();
-            if (obj.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(obj);
-            if (value.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(value);
-        }
-
-        Pattern getFieldPattern = Pattern.compile("(.+) := getfield\\((.+?), (.+?)\\)");
-        Matcher getFieldMatcher = getFieldPattern.matcher(instruction);
-        if (getFieldMatcher.matches()) {
-            String obj = getFieldMatcher.group(2).split("::")[0].trim();
-            String field = getFieldMatcher.group(3).split("::")[0].trim();
-            if (obj.matches("[a-zA-Z_][a-zA-Z0-9_]*")) uses.add(obj);
-        }
-
-        return uses;
-    }
-
-    private Map<String, Set<String>> buildInterferenceGraph(Map<String, Set<Integer>> liveness, Set<String> locals) {
-        Map<String, Set<String>> interferenceGraph = new HashMap<>();
-        List<String> localList = new ArrayList<>(locals);
-
-        for (int i = 0; i < localList.size(); i++) {
-            String var1 = localList.get(i);
-            interferenceGraph.put(var1, new HashSet<>());
-            for (int j = i + 1; j < localList.size(); j++) {
-                String var2 = localList.get(j);
-                Set<Integer> liveRange1 = liveness.get(var1);
-                Set<Integer> liveRange2 = liveness.get(var2);
-                if (liveRange1 != null && liveRange2 != null && !Collections.disjoint(liveRange1, liveRange2)) {
-                    interferenceGraph.get(var1).add(var2);
-                    interferenceGraph.get(var2).add(var1);
-                }
-            }
-        }
-        return interferenceGraph;
-    }
-
-    private Map<String, Integer> colorGraph(Map<String, Set<String>> adjList, int numColors) {
-        Map<String, Integer> coloring = new HashMap<>();
-        List<String> nodes = new ArrayList<>(adjList.keySet());
-
-        // Simple greedy graph coloring
-        for (String node : nodes) {
-            Set<Integer> usedColors = new HashSet<>();
-            for (String neighbor : adjList.get(node)) {
-                if (coloring.containsKey(neighbor)) {
-                    usedColors.add(coloring.get(neighbor));
-                }
-            }
-
-            for (int color = 0; color < numColors; color++) {
-                if (!usedColors.contains(color)) {
-                    coloring.put(node, color);
-                    break;
-                }
-            }
-            if (!coloring.containsKey(node)) {
-                return null; // Graph cannot be colored with numColors
-            }
-        }
-        return coloring;
-    }
-
-    private String applyRegisterAssignment(List<String> instructions, Map<String, String> varToRegMap) {
-        StringBuilder modifiedOllir = new StringBuilder();
-
-        for (String instruction : instructions) {
-            String modifiedInstruction = instruction;
-
-            // For each variable in the varToRegMap, replace it in the instruction with the corresponding register
-            for (Map.Entry<String, String> entry : varToRegMap.entrySet()) {
-                String variable = entry.getKey();
-                String register = entry.getValue();
-
-                // Replace the variable with its corresponding register
-                modifiedInstruction = modifiedInstruction.replaceAll("\\b" + Pattern.quote(variable) + "\\b", register);
-            }
-
-            // Append the modified instruction to the result
-            modifiedOllir.append(modifiedInstruction).append(";\n");
-        }
-
-        return modifiedOllir.toString();
-    }
-
-
 }

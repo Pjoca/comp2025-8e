@@ -54,7 +54,8 @@ public enum Kind {
     IF_ELSE_STMT,
     EXPRESSION_STMT,
     SCOPE_STMT,
-    FIELD_ASSIGN_STMT
+    FIELD_ASSIGN_STMT,
+    PAREN_EXPR
     ;
 
     private static final Set<Kind> STATEMENTS = Set.of(

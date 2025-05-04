@@ -49,6 +49,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(LENGTH_EXPR, this::visitLengthExpr);
         addVisit(NEW_OBJECT_EXPR, this::visitNewObjectExpr);
         addVisit(THIS_EXPR, this::visitThisExpr);
+        addVisit(PAREN_EXPR, this::visitParenExpr);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -170,12 +171,12 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         if (hasVarArgsParams(methodName)) {
             // Cria array temporário com os argumentos
             int paramSize = table.getParameters(methodName).size() - 1;
-            int numArgs = (node.getNumChildren() - paramSize) - 1;
+            int argsSize = (node.getNumChildren() - paramSize) - 1;
             String arrayTemp = ollirTypes.nextTemp() + ".array.i32";
-            String arrayAlloc = arrayTemp + " :=.array.i32 new(array, " + numArgs + ".i32).array.i32;\n";
+            String arrayAlloc = arrayTemp + " :=.array.i32 new(array, " + argsSize + ".i32).array.i32;\n";
             computation.append(arrayAlloc);
 
-            for (int i = 1; i < numArgs + 1; i++) {
+            for (int i = 1; i < argsSize + 1; i++) {
                 int index = i + paramSize;
                 OllirExprResult arg = visit(node.getChild(index));
                 computation.append(arg.getComputation());
@@ -374,16 +375,16 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         StringBuilder computation = new StringBuilder();
 
         Type nodeType = TypeUtils.getExprType(node, (JmmSymbolTable) table);
-        String objectType = ollirTypes.toOllirType(nodeType);
-        String objectName = objectType;
-        if (objectName.startsWith(".")) {
-            objectName = objectType.substring(1);
-        }
+        String objectName = ollirTypes.toOllirType(nodeType);
+        String objectType = objectName.startsWith(".") ? objectName.substring(1) : objectName;
+        String temp = ollirTypes.nextTemp() + "." + objectType;
 
-        // Cria a chamada OLLIR
-        String code = String.format("new(%s)%s", objectName, objectType);
+        computation.append(String.format(" %s := %s new(%s)%s", temp, objectName, objectType, objectName));
+        computation.append(END_STMT);
+        computation.append(String.format(" invokespecial(%s, \"<init>\").V", temp));
+        computation.append(END_STMT);
 
-        return new OllirExprResult(code, computation);
+        return new OllirExprResult(temp, computation);
     }
 
     private OllirExprResult visitThisExpr(JmmNode node, Void unused) {
@@ -394,6 +395,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String code = id + ollirType;
 
         return new OllirExprResult(code);
+    }
+
+    private OllirExprResult visitParenExpr(JmmNode node, Void unused) {
+        return visit(node.getChild(0));
     }
 
 

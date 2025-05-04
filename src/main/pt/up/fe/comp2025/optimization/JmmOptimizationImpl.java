@@ -49,11 +49,11 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
-        if (ollirResult.getConfig().containsKey("registerAllocation")
-                && (Integer.parseInt(ollirResult.getConfig().get("registerAllocation")) >= 0)) {
-            int n = Integer.parseInt(ollirResult.getConfig().get("registerAllocation"));
-            Registers optimizer = new Registers(ollirResult, n);
-            optimizer.assignRegisters();
+        if (ollirResult.getConfig().containsKey("registerAllocation")) {
+            int maxRegisters = Integer.parseInt(ollirResult.getConfig().get("registerAllocation"));
+
+            Registers registerAllocator = new Registers(ollirResult, maxRegisters);
+            return registerAllocator.optimize();
         }
         return ollirResult;
     }

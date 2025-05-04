@@ -1,0 +1,8 @@
+class NewObjectExpr {
+
+    public static void main (String [] args) {
+        NewObjectExpr noexp;
+        noexp = new NewObjectExpr();
+    }
+
+}
