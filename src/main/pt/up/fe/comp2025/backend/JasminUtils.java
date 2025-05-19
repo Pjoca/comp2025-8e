@@ -24,4 +24,43 @@ public class JasminUtils {
                 accessModifier.name().toLowerCase() + " " :
                 "";
     }
+
+    public String getTypeDescriptor(Type type) {
+        if (type == null) {
+            return "V"; // void
+        }
+
+        // Handle primitive types
+        switch (type.toString()) {
+            case "INT32" -> { return "I"; }
+            case "BOOLEAN" -> { return "Z"; }
+            case "STRING" -> { return "Ljava/lang/String;"; }
+            case "VOID" -> { return "V"; }
+            case "OBJECTREF" -> {
+                // Handle object references (classes)
+                String className = ((ClassType) type).getName();
+                return "L" + className.replace(".", "/") + ";";
+            }
+            case "INT32[]", "BOOLEAN[]", "STRING[]" -> {
+                // Handle array types
+                ArrayType arrayType = (ArrayType) type;
+                StringBuilder descriptor = new StringBuilder();
+
+                descriptor.append("[");
+
+                // Add the element type
+                descriptor.append(getTypeDescriptor(arrayType.getElementType()));
+                return descriptor.toString();
+            }
+            case "THIS" -> {
+                // Handle 'this' reference
+                String className = ((ClassType) type).getName();
+                return "L" + className.replace(".", "/") + ";";
+            }
+            default -> {
+                return type.toString();
+            }
+        }
+    }
+
 }
