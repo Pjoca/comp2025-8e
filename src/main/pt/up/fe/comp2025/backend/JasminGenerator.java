@@ -1,6 +1,5 @@
 package pt.up.fe.comp2025.backend;
 
-import jdk.dynalink.Operation;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
