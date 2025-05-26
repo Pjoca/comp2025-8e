@@ -2,6 +2,7 @@ package pt.up.fe.comp2025.backend;
 
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
+import org.specs.comp.ollir.type.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
@@ -9,8 +10,7 @@ import pt.up.fe.specs.util.classmap.FunctionClassMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -30,6 +30,12 @@ public class JasminGenerator {
     String code;
 
     Method currentMethod;
+
+    boolean insideBranch = false;
+    int afterBranchCounter = 0;
+    String currentLabel;
+
+    private int labelCounter = 0;
 
     private final JasminUtils types;
 
@@ -53,9 +59,8 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
-        //generators.put(CondBranchInstruction.class, this::generateCondBranch);
-        //generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
-        generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
+        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
+        generators.put(OpCondInstruction.class, this::generateOpCond);
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(InvokeSpecialInstruction.class, this::generateSpecialInvoke);
         generators.put(InvokeStaticInstruction.class, this::generateStaticInvoke);
@@ -171,10 +176,18 @@ public class JasminGenerator {
         // Add limits
         int maxStack = calculateMaxStack(method);
         int maxLocals = calculateMaxLocals(method);
-        code.append(TAB).append(".limit stack ").append(maxStack).append(NL);
+        code.append(TAB).append(".limit stack ").append("99").append(NL);
         code.append(TAB).append(".limit locals ").append(maxLocals).append(NL);
 
         for (var inst : method.getInstructions()) {
+            if (insideBranch && afterBranchCounter == 1) {
+                code.append(TAB).append(currentLabel).append(":").append(NL);
+                insideBranch = false;
+                afterBranchCounter = 0;
+            } else if (insideBranch && afterBranchCounter == 0) {
+                afterBranchCounter = 1;
+            }
+
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
@@ -190,7 +203,65 @@ public class JasminGenerator {
     }
 
     private int calculateMaxStack(Method method) {
-        return 99; // Default value, to be implemented
+        int maxStack = 0;
+        int currentStack = 0;
+
+        for (Instruction instr : method.getInstructions()) {
+            int delta = getStackDelta(instr);
+            currentStack += delta;
+
+            if (currentStack > maxStack) {
+                maxStack = currentStack;
+            }
+
+            // Ensures the stack never goes negative
+            if (currentStack < 0) {
+                currentStack = 0;
+            }
+        }
+
+        // Ensures a minimum of 1 for non-empty methods
+        if (!method.getInstructions().isEmpty() && maxStack == 0) {
+            maxStack = 1;
+        }
+
+        return maxStack;
+    }
+
+    private int getStackDelta(Instruction instr) {
+        return switch (instr.getInstType()) {
+            case BINARYOPER, BRANCH -> -1;
+            case LDC, NOPER -> 1;
+            case CALL -> getCallDelta((CallInstruction) instr);
+            case RETURN -> getReturnDelta((ReturnInstruction) instr);
+            case PUTFIELD -> -2;
+            default -> 0;
+        };
+    }
+
+    private int getCallDelta(CallInstruction callInstr) {
+        int args = callInstr.getArguments().size();
+
+        if (callInstr instanceof InvokeVirtualInstruction || callInstr instanceof InvokeSpecialInstruction) {
+            args += 1;
+        }
+
+        int effect = -args;
+
+        if (!BuiltinType.is(callInstr.getReturnType(), BuiltinKind.VOID)) {
+            effect += 1;
+        }
+
+        return effect;
+    }
+
+    private int getReturnDelta(ReturnInstruction instr) {
+        // Return without value does not affect the stack
+        if (!instr.hasReturnValue()) {
+            return 0;
+        }
+        // Return with value consumes 1
+        return -1;
     }
 
     private int calculateMaxLocals(Method method) {
@@ -258,18 +329,16 @@ public class JasminGenerator {
         String value = literal.getLiteral();
         String type = literal.getType().toString();
 
-        if (type.equals("INT32")) {
+        if (type.equals("INT32") || type.equals("BOOLEAN")) {
             try {
                 int intValue = Integer.parseInt(value);
+                if (intValue == -1) return "iconst_m1" + NL;
                 if (intValue >= 0 && intValue <= 5) return "iconst_" + intValue + NL;
-                if (intValue >= 6 && intValue <= 127) return "bipush " + intValue + NL;
-                if (intValue >= 128 && intValue <= 32767) return "sipush " + intValue + NL;
+                if (intValue >= -128 && intValue <= 127) return "bipush " + intValue + NL;
+                if (intValue >= -32768 && intValue <= 32767) return "sipush " + intValue + NL;
             } catch (NumberFormatException e) {
                 // Fall through to ldc
             }
-        } else if (type.equals("BOOLEAN")) {
-            if (value.equals("1")) return "iconst_1" + NL;
-            if (value.equals("0")) return "iconst_0" + NL;
         }
 
         return "ldc " + value + NL;
@@ -302,27 +371,43 @@ public class JasminGenerator {
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
 
-        // TODO: Hardcoded for int type, needs to be expanded
-        var typePrefix = "i";
+        // load operand type
+        String type = types.getTypeDescriptor(binaryOp.getLeftOperand().getType());
+        String typePrefix = types.getPrefix(type);
 
         // apply operation
-        var op = switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> "add";
-            case SUB -> "sub";
-            case MUL -> "mul";
-            case DIV -> "div";
-            case ANDB -> "and";
-            case ORB -> "or";
-            case LTH -> "cmp";
-            case GTH -> "cmp";
-            case EQ -> "cmp";
+        switch (binaryOp.getOperation().getOpType()) {
+            case ADD -> code.append(typePrefix).append("add").append(NL);
+            case SUB -> code.append(typePrefix).append("sub").append(NL);
+            case MUL -> code.append(typePrefix).append("mul").append(NL);
+            case DIV -> code.append(typePrefix).append("div").append(NL);
+            case ANDB -> code.append(typePrefix).append("and").append(NL);
+            case ORB -> code.append(typePrefix).append("or").append(NL);
+            case LTH -> code.append(generateCompare("if_icmplt"));
+            case LTE -> code.append(generateCompare("if_icmple"));
+            case GTH -> code.append(generateCompare("if_icmpgt"));
+            case GTE -> code.append(generateCompare("if_icmpge"));
+            case EQ -> code.append(generateCompare("if_icmpeq"));
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(typePrefix + op).append(NL);
-
         return code.toString();
     }
+
+    private String generateCompare(String cmpInstruction) {
+        String labelTrue = "j_true_" + labelCounter;
+        String labelEnd = "j_end_" + labelCounter++;
+
+        return """
+        %s
+          iconst_0
+          goto %s
+        %s:
+          iconst_1
+        %s:
+        """.formatted(cmpInstruction + " " + labelTrue, labelEnd, labelTrue, labelEnd);
+    }
+
 
     private String generateReturn(ReturnInstruction returnInst) {
         var code = new StringBuilder();
@@ -332,89 +417,45 @@ public class JasminGenerator {
 
         if (returnInst.hasReturnValue()) {
             var type = types.getTypeDescriptor(returnInst.getReturnType());
-            switch (type) {
-                case "I", "Z" -> code.append("ireturn").append(NL);
-                case "V" -> code.append("return").append(NL);
-                default -> code.append("areturn").append(NL);
-            };
+            code.append(types.getPrefix(type)).append("return").append(NL);
         } else {
             code.append("return").append(NL);
         }
         return code.toString();
     }
 
-    /*
     private String generateSingleOpCond(SingleOpCondInstruction singleOpCond) {
         var code = new StringBuilder();
 
-        System.out.println("Single Operands " + singleOpCond.getOperands());
+        currentLabel = singleOpCond.getLabel();
 
-        var conditionInst = singleOpCond.getCondition();
-        var operand = conditionInst.getSingleOperand();
-        code.append(apply(operand));
-
-        // Extrai o tipo de operação condicional
-        var opType = conditionInst.getSingleOperand().getType();
-
-        String comparisonOp = switch (opType) {
-            case EQ  -> "ifeq"; // igual a zero
-            case NEQ -> "ifne"; // diferente de zero
-            case LTH -> "iflt"; // menor que zero
-            case GTH -> "ifgt"; // maior que zero
-            case LTE -> "ifle"; // menor ou igual a zero
-            case GTE -> "ifge"; // maior ou igual a zero
-            case NOT, NOTB -> "ifeq"; // !x ou ~x é zero?
-            default -> throw new NotImplementedException("Unsupported single-op condition: " + opType);
-        };
-
-        // Add the comparison instruction and target label
-        code.append(comparisonOp).append(" ").append(singleOpCond.getLabel()).append(NL);
+        code.append(apply(singleOpCond.getCondition()));
+        code.append("ifne ").append(singleOpCond.getLabel()).append(NL);
 
         return code.toString();
     }
-    */
 
-/*
-    private String generateCondBranch(CondBranchInstruction condBranch) {
+    private String generateOpCond(OpCondInstruction opCond) {
         var code = new StringBuilder();
 
-        System.out.println("Cond Operands: " + condBranch.getOperands());
+        currentLabel = opCond.getLabel();
 
-        code.append(apply(condBranch.getOperands().get(0)));
-        code.append(apply(condBranch.getOperands().get(1)));
+        code.append(apply(opCond.getCondition()));
+        code.append("ifne ").append(opCond.getLabel()).append(NL);
 
-        var op = switch (condBranch.getCondition().getInstType()) {
-            case LTH -> "if_icmplt";
-            case GTH -> "if_icmpgt";
-            case EQ -> "if_icmpeq";
-            case NEQ -> "if_icmpne";
-            case LTE -> "if_icmple";
-            case GTE -> "if_icmpge";
-            default -> throw new NotImplementedException(condBranch.getOperation().getOpType());
-        };
-
-        code.append(op).append(" ").append(condBranch.getLabel()).append(NL);
-
-        return code.toString();
-    }
-*/
-
-    private String generateUnaryOp(UnaryOpInstruction unaryOp) {
-        var code = new StringBuilder();
-        code.append(apply(unaryOp.getOperand()));
-
-        var op = switch (unaryOp.getOperation().getOpType()) {
-            case NOTB -> "ineg";
-            case NOT -> "ineg";
-            default -> throw new NotImplementedException(unaryOp.getOperation().getOpType());
-        };
-
-        code.append(op).append(NL);
         return code.toString();
     }
 
     private String generateGoto(GotoInstruction gotoInst) {
-        return "goto " + gotoInst.getLabel() + NL;
+        var code = new StringBuilder();
+
+        code.append("goto ").append(gotoInst.getLabel()).append(NL);
+        code.append(currentLabel).append(":").append(NL);
+
+        insideBranch = true;
+        currentLabel = gotoInst.getLabel();
+
+        return code.toString();
     }
 
     private String generateSpecialInvoke(InvokeSpecialInstruction invoke) {

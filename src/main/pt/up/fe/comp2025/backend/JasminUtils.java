@@ -25,6 +25,14 @@ public class JasminUtils {
                 "";
     }
 
+    public String getPrefix(String type) {
+        return switch (type) {
+            case "I", "Z" -> "i";
+            case "V" -> "";
+            default -> "a";
+        };
+    }
+
     public String getTypeDescriptor(Type type) {
         if (type == null) {
             return "V"; // void
