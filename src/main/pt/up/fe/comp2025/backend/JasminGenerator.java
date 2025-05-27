@@ -10,6 +10,7 @@ import pt.up.fe.specs.util.classmap.FunctionClassMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
 
+import java.lang.annotation.ElementType;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -362,31 +363,133 @@ public class JasminGenerator {
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
         var code = new StringBuilder();
 
-        // load values on the left and on the right
-        code.append(apply(binaryOp.getLeftOperand()));
-        code.append(apply(binaryOp.getRightOperand()));
+        // Check if comparing against zero
+        boolean isRightZero = isZeroLiteral(binaryOp.getRightOperand());
+        boolean isLeftZero = isZeroLiteral(binaryOp.getLeftOperand());
 
-        // load operand type
         String type = types.getTypeDescriptor(binaryOp.getLeftOperand().getType());
         String typePrefix = types.getPrefix(type);
 
-        // apply operation
+        // Handle each operation type, checking for zero comparisons
         switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> code.append(typePrefix).append("add").append(NL);
-            case SUB -> code.append(typePrefix).append("sub").append(NL);
-            case MUL -> code.append(typePrefix).append("mul").append(NL);
-            case DIV -> code.append(typePrefix).append("div").append(NL);
-            case ANDB -> code.append(typePrefix).append("and").append(NL);
-            case ORB -> code.append(typePrefix).append("or").append(NL);
-            case LTH -> code.append(generateCompare("if_icmplt"));
-            case LTE -> code.append(generateCompare("if_icmple"));
-            case GTH -> code.append(generateCompare("if_icmpgt"));
-            case GTE -> code.append(generateCompare("if_icmpge"));
-            case EQ -> code.append(generateCompare("if_icmpeq"));
+            case ADD -> {
+                code.append(apply(binaryOp.getLeftOperand()));
+                code.append(apply(binaryOp.getRightOperand()));
+                code.append(typePrefix).append("add").append(NL);
+            }
+            case SUB -> {
+                code.append(apply(binaryOp.getLeftOperand()));
+                code.append(apply(binaryOp.getRightOperand()));
+                code.append(typePrefix).append("sub").append(NL);
+            }
+            case MUL -> {
+                code.append(apply(binaryOp.getLeftOperand()));
+                code.append(apply(binaryOp.getRightOperand()));
+                code.append(typePrefix).append("mul").append(NL);
+            }
+            case DIV -> {
+                code.append(apply(binaryOp.getLeftOperand()));
+                code.append(apply(binaryOp.getRightOperand()));
+                code.append(typePrefix).append("div").append(NL);
+            }
+            case ANDB -> {
+                code.append(apply(binaryOp.getLeftOperand()));
+                code.append(apply(binaryOp.getRightOperand()));
+                code.append(typePrefix).append("and").append(NL);
+            }
+            case ORB -> {
+                code.append(apply(binaryOp.getLeftOperand()));
+                code.append(apply(binaryOp.getRightOperand()));
+                code.append(typePrefix).append("or").append(NL);
+            }
+            case LTH -> {
+                if (isRightZero) {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(generateSingleCompare("iflt"));
+                } else if (isLeftZero) {
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateSingleCompare("ifgt")); // 0 < x is equivalent to x > 0
+                } else {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateCompare("if_icmplt"));
+                }
+            }
+            case LTE -> {
+                if (isRightZero) {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(generateSingleCompare("ifle"));
+                } else if (isLeftZero) {
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateSingleCompare("ifge"));
+                } else {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateCompare("if_icmple"));
+                }
+            }
+            case GTH -> {
+                if (isRightZero) {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(generateSingleCompare("ifgt"));
+                } else if (isLeftZero) {
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateSingleCompare("iflt")); // 0 > x is equivalent to x < 0
+                } else {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateCompare("if_icmpgt"));
+                }
+            }
+            case GTE -> {
+                if (isRightZero) {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(generateSingleCompare("ifge"));
+                } else if (isLeftZero) {
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateSingleCompare("ifle"));
+                } else {
+                    code.append(apply(binaryOp.getLeftOperand()));
+                    code.append(apply(binaryOp.getRightOperand()));
+                    code.append(generateCompare("if_icmpge"));
+                }
+            }
+            case EQ -> {
+                code.append(apply(binaryOp.getLeftOperand()));
+                code.append(apply(binaryOp.getRightOperand()));
+                code.append(generateCompare("if_icmpeq"));
+            }
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
-        };
+        }
 
         return code.toString();
+    }
+
+    private boolean isZeroLiteral(Element element) {
+        if (element instanceof LiteralElement literal) {
+            String value = literal.getLiteral();
+            Type type = literal.getType();
+
+            // Assuming type.toString() or getCode() gives something like "int" or "boolean"
+            String typeStr = type.toString().toLowerCase(); // Adjust this as per your Type class
+
+            return "0".equals(value) && (typeStr.contains("int") || typeStr.contains("bool"));
+        }
+        return false;
+    }
+
+
+    private String generateSingleCompare(String cmpInstruction) {
+        String labelTrue = "j_true_" + labelCounter;
+        String labelEnd = "j_end_" + labelCounter++;
+
+        return String.format("%s %s\n" +
+                        "    iconst_0\n" +
+                        "    goto %s\n" +
+                        "%s:\n" +
+                        "    iconst_1\n" +
+                        "%s:\n",
+                cmpInstruction, labelTrue, labelEnd, labelTrue, labelEnd);
     }
 
     private String generateCompare(String cmpInstruction) {
