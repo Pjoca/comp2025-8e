@@ -182,7 +182,23 @@ public class JasminGenerator {
         code.append(TAB).append(".limit stack ").append("99").append(NL);
         code.append(TAB).append(".limit locals ").append(maxLocals).append(NL);
 
-        for (var inst : method.getInstructions()) {
+        List<Instruction> instructions = method.getInstructions();
+        for (int i = 0; i < instructions.size(); i++) {
+            Instruction inst = instructions.get(i);
+
+            // Check for peephole iinc pattern: tmp = x + 1; x = tmp
+            if (i + 1 < instructions.size()
+                    && inst instanceof AssignInstruction assign1
+                    && instructions.get(i + 1) instanceof AssignInstruction assign2
+                    && isIncrementThroughTemp(assign1, assign2)) {
+
+                Operand destOperand = (Operand) assign2.getDest();
+                int reg = currentMethod.getVarTable().get(destOperand.getName()).getVirtualReg();
+                code.append(TAB).append("iinc ").append(reg).append(" 1").append(NL);
+                i++; // skip the next instruction
+                continue;
+            }
+
             if (insideBranch && afterBranchCounter == 1) {
                 code.append(TAB).append(currentLabel).append(":").append(NL);
                 insideBranch = false;
@@ -193,9 +209,9 @@ public class JasminGenerator {
 
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
-
             code.append(instCode);
         }
+
 
         code.append(".end method\n");
 
@@ -204,6 +220,26 @@ public class JasminGenerator {
         //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
     }
+
+    private boolean isIncrementThroughTemp(AssignInstruction first, AssignInstruction second) {
+        if (!(first.getDest() instanceof Operand tempOperand)) return false;
+        if (!(second.getDest() instanceof Operand finalOperand)) return false;
+        if (!(second.getRhs() instanceof SingleOpInstruction singleOp)) return false;
+        if (!(singleOp.getSingleOperand() instanceof Operand tmpUse)) return false;
+        if (!tmpUse.getName().equals(tempOperand.getName())) return false;
+
+        // Check if first is x+1 stored into temp
+        if (!(first.getRhs() instanceof BinaryOpInstruction binaryOp)) return false;
+        if (binaryOp.getOperation().getOpType() != OperationType.ADD) return false;
+
+        Element left = binaryOp.getLeftOperand();
+        Element right = binaryOp.getRightOperand();
+
+        // Check one operand is final var and one is 1
+        return (isSameVariable(left, finalOperand) && isLiteralOne(right)) ||
+                (isSameVariable(right, finalOperand) && isLiteralOne(left));
+    }
+
 
     private int calculateMaxStack(Method method) {
         int maxStack = 0;
@@ -293,10 +329,19 @@ public class JasminGenerator {
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
 
-        // Gera código para o lado direito
+        // Check if the assignment can be optimized to iinc
+        if (isIncrementByOne(assign)) {
+            Operand destOperand = (Operand) assign.getDest();
+            var varTable = currentMethod.getVarTable();
+            int varIndex = varTable.get(destOperand.getName()).getVirtualReg();
+            code.append("iinc ").append(varIndex).append(" 1").append(NL);
+            return code.toString();
+        }
+
+        // Generate code for the RHS
         code.append(apply(assign.getRhs()));
 
-        // Armazena no destino
+        // Store into destination
         if (assign.getDest() instanceof Operand operand) {
             var reg = currentMethod.getVarTable().get(operand.getName());
             var type = types.getTypeDescriptor(operand.getType());
@@ -315,6 +360,42 @@ public class JasminGenerator {
         }
 
         return code.toString();
+    }
+
+    private boolean isIncrementByOne(AssignInstruction assign) {
+        if (!(assign.getRhs() instanceof BinaryOpInstruction binaryOp)) {
+            return false;
+        }
+
+        if (binaryOp.getOperation().getOpType() != OperationType.ADD) {
+            return false;
+        }
+
+        if (!(assign.getDest() instanceof Operand destOperand)) {
+            return false;
+        }
+
+        Element left = binaryOp.getLeftOperand();
+        Element right = binaryOp.getRightOperand();
+
+        return (isSameVariable(left, destOperand) && isLiteralOne(right)) ||
+                (isSameVariable(right, destOperand) && isLiteralOne(left));
+    }
+
+    private boolean isSameVariable(Element element, Operand destOperand) {
+        if (element instanceof Operand operand) {
+            return operand.getName().equals(destOperand.getName());
+        }
+        return false;
+    }
+
+    private boolean isLiteralOne(Element element) {
+        if (element instanceof LiteralElement literal) {
+            String value = literal.getLiteral();
+            String type = literal.getType().toString();
+            return value.equals("1") && (type.equals("INT32") || type.equals("BOOLEAN"));
+        }
+        return false;
     }
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
