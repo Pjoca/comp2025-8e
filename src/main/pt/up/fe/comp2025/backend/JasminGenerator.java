@@ -10,7 +10,6 @@ import pt.up.fe.specs.util.classmap.FunctionClassMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
 
-import java.lang.annotation.ElementType;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -38,6 +37,8 @@ public class JasminGenerator {
     Deque<String> stackLabel = new ArrayDeque<>();
 
     private int labelCounter = 0;
+
+    int currentArrayIndex;
 
     private final JasminUtils types;
 
@@ -71,10 +72,7 @@ public class JasminGenerator {
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(NewInstruction.class, this::generateNew);
-        //generators.put(ArrayOperand.class, this::generateNewArray);
-        //generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
-        //generators.put(ArrayStoreInstruction.class, this::generateArrayStore);
-        //generators.put(ArrayLoadInstruction.class, this::generateArrayLoad);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
     }
 
     private String apply(TreeNode node) {
@@ -246,7 +244,7 @@ public class JasminGenerator {
         int currentStack = 0;
 
         for (Instruction instr : method.getInstructions()) {
-            int delta = getStackDelta(instr);
+            int delta = types.getStackDelta(instr);
             currentStack += delta;
 
             if (currentStack > maxStack) {
@@ -259,48 +257,12 @@ public class JasminGenerator {
             }
         }
 
-        // Ensures a minimum of 1 for non-empty methods
+        // Ensures a minimum of 2 for non-empty methods
         if (!method.getInstructions().isEmpty() && maxStack == 0) {
-            maxStack = 1;
+            maxStack = 2;
         }
 
         return maxStack;
-    }
-
-    private int getStackDelta(Instruction instr) {
-        return switch (instr.getInstType()) {
-            case BINARYOPER, BRANCH -> -1;
-            case LDC, NOPER -> 1;
-            case CALL -> getCallDelta((CallInstruction) instr);
-            case RETURN -> getReturnDelta((ReturnInstruction) instr);
-            case PUTFIELD -> -2;
-            default -> 0;
-        };
-    }
-
-    private int getCallDelta(CallInstruction callInstr) {
-        int args = callInstr.getArguments().size();
-
-        if (callInstr instanceof InvokeVirtualInstruction || callInstr instanceof InvokeSpecialInstruction) {
-            args += 1;
-        }
-
-        int effect = -args;
-
-        if (!BuiltinType.is(callInstr.getReturnType(), BuiltinKind.VOID)) {
-            effect += 1;
-        }
-
-        return effect;
-    }
-
-    private int getReturnDelta(ReturnInstruction instr) {
-        // Return without value does not affect the stack
-        if (!instr.hasReturnValue()) {
-            return 0;
-        }
-        // Return with value consumes 1
-        return -1;
     }
 
     private int calculateMaxLocals(Method method) {
@@ -338,28 +300,97 @@ public class JasminGenerator {
             return code.toString();
         }
 
-        // Generate code for the RHS
+        // Case of assignment to arrays: a[i] = value
+        if (assign.getDest() instanceof ArrayOperand arrayOperand) {
+            code.append(apply(assign.getRhs())); // load the value to be stored
+            code.append(loadElement(arrayOperand)); // load array reference
+            code.append(loadElement(arrayOperand.getIndexOperands().getFirst())); // load index
+
+            var type = types.getTypeDescriptor(arrayOperand.getType());
+            if (type.equals("I") || type.equals("Z")) {
+                code.append("iastore").append(NL);
+            } else {
+                code.append("aastore").append(NL);
+            }
+            return code.toString();
+        }
+
+        // Case of reading array: x = a[i]
+        if (assign.getRhs() instanceof SingleOpInstruction singleOp &&
+                singleOp.getSingleOperand() instanceof ArrayOperand arrayOperand) {
+            code.append(loadElement(arrayOperand));
+            code.append(loadElement(arrayOperand.getIndexOperands().getFirst()));
+
+            var type = types.getTypeDescriptor(arrayOperand.getType());
+            if (type.equals("I") || type.equals("Z")) {
+                code.append("iaload").append(NL);
+            } else {
+                code.append("aaload").append(NL);
+            }
+
+            // Store into destination
+            if (assign.getDest() instanceof Operand operand) {
+                code.append(storeElement(operand));
+            } else {
+                throw new NotImplementedException(assign.getDest().getClass());
+            }
+            return code.toString();
+        }
+
+        // Default case: local variable
         code.append(apply(assign.getRhs()));
 
-        // Store into destination
         if (assign.getDest() instanceof Operand operand) {
-            var reg = currentMethod.getVarTable().get(operand.getName());
-            var type = types.getTypeDescriptor(operand.getType());
-
-            String storeOp;
-            if (type.equals("I") || type.equals("Z")) {
-                storeOp = (reg.getVirtualReg() <= 3) ?
-                        "istore_" + reg.getVirtualReg() : "istore " + reg.getVirtualReg();
-            } else {
-                storeOp = (reg.getVirtualReg() <= 3) ?
-                        "astore_" + reg.getVirtualReg() : "astore " + reg.getVirtualReg();
-            }
-            code.append(storeOp).append(NL);
+            code.append(storeElement(operand));
         } else {
             throw new NotImplementedException(assign.getDest().getClass());
         }
 
         return code.toString();
+    }
+
+    private String storeElement(Operand operand) {
+        var reg = currentMethod.getVarTable().get(operand.getName());
+        var type = types.getTypeDescriptor(operand.getType());
+        currentArrayIndex = reg.getVirtualReg();
+
+        String storeOp;
+        if (type.equals("I") || type.equals("Z")) {
+            storeOp = (reg.getVirtualReg() <= 3) ?
+                    "istore_" + reg.getVirtualReg() : "istore " + reg.getVirtualReg();
+        } else {
+            storeOp = (reg.getVirtualReg() <= 3) ?
+                    "astore_" + reg.getVirtualReg() : "astore " + reg.getVirtualReg();
+        }
+        return storeOp + NL;
+    }
+
+    private String loadElement(Element elem) {
+        if (elem instanceof LiteralElement lit) {
+            String value = lit.getLiteral();
+            String type = lit.getType().toString();
+
+            if (type.equals("INT32") || type.equals("BOOLEAN")) {
+                int intValue = Integer.parseInt(value);
+                if (intValue >= -1 && intValue <= 5) {
+                    return "iconst_" + intValue + NL;
+                }
+                if (intValue >= -128 && intValue <= 127) {
+                    return "bipush " + intValue + NL;
+                }
+                return "sipush " + intValue + NL;
+            }
+        } else if (elem instanceof Operand operand) {
+            var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+            var type = types.getTypeDescriptor(operand.getType());
+
+            if (type.equals("I") || type.equals("Z")) {
+                return (reg <= 3 ? "iload_" : "iload ") + reg + NL;
+            } else {
+                return (reg <= 3 ? "aload_" : "aload ") + reg + NL;
+            }
+        }
+        throw new NotImplementedException(elem.getClass());
     }
 
     private boolean isIncrementByOne(AssignInstruction assign) {
@@ -445,8 +476,8 @@ public class JasminGenerator {
         var code = new StringBuilder();
 
         // Check if comparing against zero
-        boolean isRightZero = isZeroLiteral(binaryOp.getRightOperand());
-        boolean isLeftZero = isZeroLiteral(binaryOp.getLeftOperand());
+        boolean isRightZero = types.isZeroLiteral(binaryOp.getRightOperand());
+        boolean isLeftZero = types.isZeroLiteral(binaryOp.getLeftOperand());
 
         String type = types.getTypeDescriptor(binaryOp.getLeftOperand().getType());
         String typePrefix = types.getPrefix(type);
@@ -545,20 +576,6 @@ public class JasminGenerator {
 
         return code.toString();
     }
-
-    private boolean isZeroLiteral(Element element) {
-        if (element instanceof LiteralElement literal) {
-            String value = literal.getLiteral();
-            Type type = literal.getType();
-
-            // Assuming type.toString() or getCode() gives something like "int" or "boolean"
-            String typeStr = type.toString().toLowerCase(); // Adjust this as per your Type class
-
-            return "0".equals(value) && (typeStr.contains("int") || typeStr.contains("bool"));
-        }
-        return false;
-    }
-
 
     private String generateSingleCompare(String cmpInstruction) {
         String labelTrue = "j_true_" + labelCounter;
@@ -767,26 +784,16 @@ public class JasminGenerator {
     private String generateNew(NewInstruction newInst) {
         var code = new StringBuilder();
 
-        boolean isArray = false;
-        for (var op: newInst.getOperands()) {
-            String name = op.toString().split(": ")[1].split("\\.")[0];
-            if (name.equals("array")) {
-                isArray = true;
-                break;
-            }
-        }
-
-        if (isArray) {
+        if (types.isArrayCreation(newInst)) {
+            String arrayLoader = currentArrayIndex <= 3 ? "iload_" + currentArrayIndex : "iload " + currentArrayIndex;
+            code.append(arrayLoader).append(NL);
             var type = types.getTypeDescriptor(newInst.getCaller().getType());
-            switch (type) {
-                case "I", "[I":
-                    code.append("newarray int").append(NL);
-                    break;
-                case "Z", "[Z":
-                    code.append("newarray boolean").append(NL);
-                    break;
-                default:
-                    code.append("anewarray ").append(type).append(NL);
+            if (type.equals("I") || type.equals("[I")) {
+                code.append("newarray int").append(NL);
+            } else if (type.equals("Z") || type.equals("[Z")) {
+                code.append("newarray boolean").append(NL);
+            } else {
+                code.append("anewarray ").append(type.replace("[", "")).append(NL);
             }
         } else {
             String type = newInst.getCaller().getType().toString();
@@ -802,85 +809,11 @@ public class JasminGenerator {
         return code.toString();
     }
 
-/*
-    private String generateNewArray(ArrayOperand newArray) {
-        var code = new StringBuilder();
-
-        for (var index: newArray.getIndexOperands()) {
-            code.append(apply(index));
-        }
-
-        var elementType = types.getTypeDescriptor(newArray.getType());
-
-        switch (elementType) {
-            case "I":
-                code.append("newarray int").append(NL);
-                break;
-            case "Z":
-                code.append("newarray boolean").append(NL);
-                break;
-            default:
-                code.append("anewarray ").append(elementType).append(NL);
-        }
-
-        return code.toString();
-    }
-*/
-
-    /*
     private String generateArrayLength(ArrayLengthInstruction arrayLength) {
         var code = new StringBuilder();
         code.append(apply(arrayLength.getCaller()));
         code.append("arraylength").append(NL);
         return code.toString();
     }
-    */
-
-/*
-    private String generateArrayStore(ArrayStoreInstruction arrayStore) {
-        var code = new StringBuilder();
-        code.append(apply(arrayStore.getFirstOperand()));
-        code.append(apply(arrayStore.getSecondOperand()));
-        code.append(apply(arrayStore.getThirdOperand()));
-
-        var elementType = types.getTypeDescriptor(arrayStore.getElementType());
-
-        if (elementType.equals("I") || elementType.equals("Z")) {
-            code.append("iastore").append(NL);
-        } else if (elementType.equals("F")) {
-            code.append("fastore").append(NL);
-        } else if (elementType.equals("D")) {
-            code.append("dastore").append(NL);
-        } else if (elementType.equals("J")) {
-            code.append("lastore").append(NL);
-        } else {
-            code.append("aastore").append(NL);
-        }
-
-        return code.toString();
-    }
-
-    private String generateArrayLoad(ArrayLoadInstruction arrayLoad) {
-        var code = new StringBuilder();
-        code.append(apply(arrayLoad.getFirstOperand()));
-        code.append(apply(arrayLoad.getSecondOperand()));
-
-        var elementType = types.getTypeDescriptor(arrayLoad.getElementType());
-
-        if (elementType.equals("I") || elementType.equals("Z")) {
-            code.append("iaload").append(NL);
-        } else if (elementType.equals("F")) {
-            code.append("faload").append(NL);
-        } else if (elementType.equals("D")) {
-            code.append("daload").append(NL);
-        } else if (elementType.equals("J")) {
-            code.append("laload").append(NL);
-        } else {
-            code.append("aaload").append(NL);
-        }
-
-        return code.toString();
-    }
- */
 
 }

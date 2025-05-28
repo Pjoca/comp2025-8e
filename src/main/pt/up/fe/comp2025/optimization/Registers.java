@@ -33,6 +33,7 @@ public class Registers {
 
             for (var method : ollirClass.getMethods()) {
                 var variableTable = method.getVarTable();
+                System.out.println("VarTable: " + variableTable);
                 Map<Integer, List<String>> registerUsage = new HashMap<>();
 
                 for (var entry : registerMapping.entrySet()) {

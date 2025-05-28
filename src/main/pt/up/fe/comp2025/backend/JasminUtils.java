@@ -1,6 +1,7 @@
 package pt.up.fe.comp2025.backend;
 
 import org.specs.comp.ollir.*;
+import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.type.*;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.specs.util.SpecsCheck;
@@ -69,6 +70,109 @@ public class JasminUtils {
                 return type.toString();
             }
         }
+    }
+
+
+    // Auxilliary Methods for Jasmin Generator
+
+
+    public int getStackDelta(Instruction instr) {
+        return switch (instr.getInstType()) {
+            case ASSIGN -> getAssignDelta((AssignInstruction) instr);
+            case BINARYOPER -> getBinaryOpDelta((BinaryOpInstruction) instr);
+            case UNARYOPER -> getUnaryOpDelta((UnaryOpInstruction) instr);
+            case CALL -> getCallDelta((CallInstruction) instr);
+            case BRANCH -> 0; // Branch não afeta a stack
+            case GOTO -> 0;    // Goto não afeta a stack
+            case RETURN -> getReturnDelta((ReturnInstruction) instr);
+            case PUTFIELD -> -2; // Consome objeto e valor
+            case GETFIELD -> 1;   // Produz valor após consumir objeto
+            case LDC -> 1;      // Push de constante
+            case NOPER -> getNoperDelta((SingleOpInstruction) instr);
+            default -> 0;
+        };
+    }
+
+    private int getAssignDelta(AssignInstruction assign) {
+        // Atribuição consome o valor do RHS
+        int delta = -1;
+
+        // Se o destino é array, consome mais 2 (array e índice)
+        if (assign.getDest() instanceof ArrayOperand) {
+            delta -= 2;
+        }
+
+        // Adiciona delta do RHS
+        delta += getStackDelta(assign.getRhs());
+
+        return delta;
+    }
+
+    private int getBinaryOpDelta(BinaryOpInstruction binaryOp) {
+        return -1;
+    }
+
+    private int getUnaryOpDelta(UnaryOpInstruction unaryOp) {
+        return 0;
+    }
+
+    private int getCallDelta(CallInstruction call) {
+        int delta = call.getArguments().size() * -1;
+
+        // Para chamadas não estáticas, consome também o objeto receptor
+        if (!(call instanceof InvokeStaticInstruction)) {
+            delta--;
+        }
+
+        // Se tem retorno, adiciona 1
+        if (!BuiltinType.is(call.getReturnType(), BuiltinKind.VOID)) {
+            delta++;
+        }
+
+        return delta;
+    }
+
+    private int getReturnDelta(ReturnInstruction ret) {
+        return ret.hasReturnValue() ? -1 : 0;
+    }
+
+    private int getNewDelta(NewInstruction newInst) {
+        // new consome parâmetros (para arrays) e produz novo objeto
+        int delta = 1;
+
+        // Para arrays, consome o tamanho
+        if (isArrayCreation(newInst)) {
+            delta -= 1;
+        }
+
+        return delta;
+    }
+
+    private int getNoperDelta(SingleOpInstruction noper) {
+        // Para acesso a array, consome array e índice
+        if (noper.getSingleOperand() instanceof ArrayOperand) {
+            return -1;
+        }
+        // Para literais, produz valor
+        return 1;
+    }
+
+    public boolean isZeroLiteral(Element element) {
+        if (element instanceof LiteralElement literal) {
+            String value = literal.getLiteral();
+            Type type = literal.getType();
+
+            // Assuming type.toString() or getCode() gives something like "int" or "boolean"
+            String typeStr = type.toString().toLowerCase(); // Adjust this as per your Type class
+
+            return "0".equals(value) && (typeStr.contains("int") || typeStr.contains("bool"));
+        }
+        return false;
+    }
+
+    public boolean isArrayCreation(NewInstruction newInst) {
+        return newInst.getOperands().stream()
+                .anyMatch(op -> op.toString().contains("array"));
     }
 
 }
