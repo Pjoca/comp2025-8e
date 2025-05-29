@@ -177,7 +177,7 @@ public class JasminGenerator {
         // Add limits
         int maxStack = calculateMaxStack(method);
         int maxLocals = calculateMaxLocals(method);
-        code.append(TAB).append(".limit stack ").append("99").append(NL);
+        code.append(TAB).append(".limit stack ").append(maxStack).append(NL);
         code.append(TAB).append(".limit locals ").append(maxLocals).append(NL);
 
         List<Instruction> instructions = method.getInstructions();
@@ -240,29 +240,46 @@ public class JasminGenerator {
 
 
     private int calculateMaxStack(Method method) {
-        int maxStack = 0;
-        int currentStack = 0;
+        try {
+            int maxStack = 0;
+            int currentStack;
 
-        for (Instruction instr : method.getInstructions()) {
-            int delta = types.getStackDelta(instr);
-            currentStack += delta;
-
-            if (currentStack > maxStack) {
-                maxStack = currentStack;
-            }
-
-            // Ensures the stack never goes negative
-            if (currentStack < 0) {
+            for (var inst : method.getInstructions()) {
+                // Reset current stack for each instruction
                 currentStack = 0;
+
+                switch (inst.getClass().getSimpleName()) {
+                    case "BinaryOpInstruction", "OpCondInstruction": currentStack = 2; break;
+                    case "SingleOpInstruction": currentStack = 1; break;
+                    case "AssignInstruction":
+                        Instruction rhs = ((AssignInstruction) inst).getRhs();
+                        if (rhs instanceof CallInstruction callRhs) {
+                            currentStack = callRhs.getArguments().size();
+                            if (!(callRhs instanceof InvokeStaticInstruction)) {
+                                currentStack++;
+                            }
+                        } else {
+                            currentStack = 1;
+                        }
+                        break;
+                    case "CallInstruction":
+                        CallInstruction call = (CallInstruction) inst;
+                        currentStack = call.getArguments().size();
+                        currentStack++;
+                        break;
+                    case "ReturnInstruction":
+                        if (((ReturnInstruction) inst).hasReturnValue()) {
+                            currentStack = 1;
+                        }
+                        break;
+                }
+                maxStack = Math.max(maxStack, currentStack);
             }
+            // Ensure a minimum of 3 in the stack
+            return Math.max(maxStack, 3);
+        } catch (Exception e) {
+            return 99;
         }
-
-        // Ensures a minimum of 2 for non-empty methods
-        if (!method.getInstructions().isEmpty() && maxStack == 0) {
-            maxStack = 2;
-        }
-
-        return maxStack;
     }
 
     private int calculateMaxLocals(Method method) {
@@ -302,9 +319,9 @@ public class JasminGenerator {
 
         // Case of assignment to arrays: a[i] = value
         if (assign.getDest() instanceof ArrayOperand arrayOperand) {
-            code.append(apply(assign.getRhs())); // load the value to be stored
             code.append(loadElement(arrayOperand)); // load array reference
             code.append(loadElement(arrayOperand.getIndexOperands().getFirst())); // load index
+            code.append(apply(assign.getRhs())); // load the value to be stored
 
             var type = types.getTypeDescriptor(arrayOperand.getType());
             if (type.equals("I") || type.equals("Z")) {
