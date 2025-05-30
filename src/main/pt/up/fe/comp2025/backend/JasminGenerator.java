@@ -368,7 +368,7 @@ public class JasminGenerator {
 
     private String storeElement(Operand operand) {
         var reg = currentMethod.getVarTable().get(operand.getName());
-        var type = types.getTypeDescriptor(operand.getType());
+        var type = types.getTypeDescriptor(reg.getVarType());
         currentArrayIndex = reg.getVirtualReg();
 
         String storeOp;
@@ -398,8 +398,10 @@ public class JasminGenerator {
                 return "sipush " + intValue + NL;
             }
         } else if (elem instanceof Operand operand) {
-            var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-            var type = types.getTypeDescriptor(operand.getType());
+            // FIX: Use variable table type instead of operand type
+            var varTableEntry = currentMethod.getVarTable().get(operand.getName());
+            int reg = varTableEntry.getVirtualReg();
+            var type = types.getTypeDescriptor(varTableEntry.getVarType());
 
             if (type.equals("I") || type.equals("Z")) {
                 return (reg <= 3 ? "iload_" : "iload ") + reg + NL;
