@@ -6,11 +6,9 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.ast.Kind;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 
 public class ConstantFoldingVisitor extends PreorderJmmVisitor<Map<String, String>, Void> {
-    private boolean changed = false;
 
     public ConstantFoldingVisitor() {
         buildVisitor();
@@ -21,10 +19,6 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Map<String, Strin
         addVisit(Kind.BINARY_EXPR, this::dealWithBinaryExpr);
         addVisit(Kind.UNARY_EXPR, this::dealWithUnaryExpr);
         setDefaultVisit(this::defaultVisit);
-    }
-
-    public boolean hasChanged() {
-        return changed;
     }
 
     private Void dealWithBinaryExpr(JmmNode binaryExpr, Map<String, String> consts) {
@@ -48,7 +42,6 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Map<String, Strin
                 if (foldedValue != null) {
                     JmmNode constantNode = createConstantNode(foldedValue);
                     binaryExpr.replace(constantNode);
-                    changed = true;
                 }
             } catch (NumberFormatException e) {
                 // Ignora se não conseguir fazer o folding
@@ -59,7 +52,7 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Map<String, Strin
     }
 
     private Void dealWithUnaryExpr(JmmNode unaryExpr, Map<String, String> consts) {
-        JmmNode operand = unaryExpr.getChildren().get(0);
+        JmmNode operand = unaryExpr.getChildren().getFirst();
         String op = unaryExpr.get("op");
 
         // Visita o operando primeiro
@@ -73,7 +66,6 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Map<String, Strin
                 if (foldedValue != null) {
                     JmmNode constantNode = createConstantNode(foldedValue);
                     unaryExpr.replace(constantNode);
-                    changed = true;
                 }
             } catch (NumberFormatException e) {
                 // Ignora se não conseguir fazer o folding
@@ -85,34 +77,21 @@ public class ConstantFoldingVisitor extends PreorderJmmVisitor<Map<String, Strin
 
     private String foldBinaryOperation(String left, String op, String right) {
         try {
-            switch (op) {
-                case "+":
-                    return String.valueOf(Integer.parseInt(left) + Integer.parseInt(right));
-                case "-":
-                    return String.valueOf(Integer.parseInt(left) - Integer.parseInt(right));
-                case "*":
-                    return String.valueOf(Integer.parseInt(left) * Integer.parseInt(right));
-                case "/":
-                    return String.valueOf(Integer.parseInt(left) / Integer.parseInt(right));
-                case "&&":
-                    return String.valueOf(Boolean.parseBoolean(left) && Boolean.parseBoolean(right));
-                case "||":
-                    return String.valueOf(Boolean.parseBoolean(left) || Boolean.parseBoolean(right));
-                case "<":
-                    return String.valueOf(Integer.parseInt(left) < Integer.parseInt(right));
-                case ">":
-                    return String.valueOf(Integer.parseInt(left) > Integer.parseInt(right));
-                case "<=":
-                    return String.valueOf(Integer.parseInt(left) <= Integer.parseInt(right));
-                case ">=":
-                    return String.valueOf(Integer.parseInt(left) >= Integer.parseInt(right));
-                case "==":
-                    return String.valueOf(left.equals(right));
-                case "!=":
-                    return String.valueOf(!left.equals(right));
-                default:
-                    return null;
-            }
+            return switch (op) {
+                case "+" -> String.valueOf(Integer.parseInt(left) + Integer.parseInt(right));
+                case "-" -> String.valueOf(Integer.parseInt(left) - Integer.parseInt(right));
+                case "*" -> String.valueOf(Integer.parseInt(left) * Integer.parseInt(right));
+                case "/" -> String.valueOf(Integer.parseInt(left) / Integer.parseInt(right));
+                case "&&" -> String.valueOf(Boolean.parseBoolean(left) && Boolean.parseBoolean(right));
+                case "||" -> String.valueOf(Boolean.parseBoolean(left) || Boolean.parseBoolean(right));
+                case "<" -> String.valueOf(Integer.parseInt(left) < Integer.parseInt(right));
+                case ">" -> String.valueOf(Integer.parseInt(left) > Integer.parseInt(right));
+                case "<=" -> String.valueOf(Integer.parseInt(left) <= Integer.parseInt(right));
+                case ">=" -> String.valueOf(Integer.parseInt(left) >= Integer.parseInt(right));
+                case "==" -> String.valueOf(left.equals(right));
+                case "!=" -> String.valueOf(!left.equals(right));
+                default -> null;
+            };
         } catch (NumberFormatException e) {
             return null;
         }

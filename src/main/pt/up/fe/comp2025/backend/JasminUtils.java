@@ -3,22 +3,12 @@ package pt.up.fe.comp2025.backend;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.type.*;
-import pt.up.fe.comp.jmm.ollir.OllirResult;
-import pt.up.fe.specs.util.SpecsCheck;
-import pt.up.fe.specs.util.exceptions.NotImplementedException;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class JasminUtils {
 
-    private final OllirResult ollirResult;
+    public JasminUtils() {
 
-    public JasminUtils(OllirResult ollirResult) {
-        // Can be useful to have if you expand this class with more methods
-        this.ollirResult = ollirResult;
     }
-
 
     public String getModifier(AccessModifier accessModifier) {
         return accessModifier != AccessModifier.DEFAULT ?
@@ -53,13 +43,12 @@ public class JasminUtils {
             case "INT32[]", "BOOLEAN[]", "STRING[]" -> {
                 // Handle array types
                 ArrayType arrayType = (ArrayType) type;
-                StringBuilder descriptor = new StringBuilder();
-
-                descriptor.append("[");
 
                 // Add the element type
-                descriptor.append(getTypeDescriptor(arrayType.getElementType()));
-                return descriptor.toString();
+                return "[" +
+
+                        // Add the element type
+                        getTypeDescriptor(arrayType.getElementType());
             }
             case "THIS" -> {
                 // Handle 'this' reference

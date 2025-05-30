@@ -2,7 +2,6 @@ package pt.up.fe.comp2025.backend;
 
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
-import org.specs.comp.ollir.type.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
@@ -51,7 +50,7 @@ public class JasminGenerator {
         code = null;
         currentMethod = null;
 
-        types = new JasminUtils(ollirResult);
+        types = new JasminUtils();
 
         this.generators = new FunctionClassMap<>();
         generators.put(ClassUnit.class, this::generateClassUnit);
@@ -76,14 +75,11 @@ public class JasminGenerator {
     }
 
     private String apply(TreeNode node) {
-        var code = new StringBuilder();
 
         // Print the corresponding OLLIR code as a comment
         //code.append("; ").append(node).append(NL);
 
-        code.append(generators.apply(node));
-
-        return code.toString();
+        return generators.apply(node);
     }
 
 
@@ -398,7 +394,7 @@ public class JasminGenerator {
                 return "sipush " + intValue + NL;
             }
         } else if (elem instanceof Operand operand) {
-            // FIX: Use variable table type instead of operand type
+
             var varTableEntry = currentMethod.getVarTable().get(operand.getName());
             int reg = varTableEntry.getVirtualReg();
             var type = types.getTypeDescriptor(varTableEntry.getVarType());
@@ -600,12 +596,14 @@ public class JasminGenerator {
         String labelTrue = "j_true_" + labelCounter;
         String labelEnd = "j_end_" + labelCounter++;
 
-        return String.format("%s %s\n" +
-                        "    iconst_0\n" +
-                        "    goto %s\n" +
-                        "%s:\n" +
-                        "    iconst_1\n" +
-                        "%s:\n",
+        return String.format("""
+                        %s %s
+                            iconst_0
+                            goto %s
+                        %s:
+                            iconst_1
+                        %s:
+                        """,
                 cmpInstruction, labelTrue, labelEnd, labelTrue, labelEnd);
     }
 
@@ -662,15 +660,14 @@ public class JasminGenerator {
     }
 
     private String generateGoto(GotoInstruction gotoInst) {
-        var code = new StringBuilder();
 
-        code.append("goto ").append(gotoInst.getLabel()).append(NL);
-        code.append(stackLabel.pop()).append(":").append(NL);
+        String code = "goto " + gotoInst.getLabel() + NL +
+                stackLabel.pop() + ":" + NL;
 
         insideBranch = true;
         currentLabel = gotoInst.getLabel();
 
-        return code.toString();
+        return code;
     }
 
     private String generateSpecialInvoke(InvokeSpecialInstruction invoke) {
@@ -732,8 +729,7 @@ public class JasminGenerator {
     }
 
     private int getObjectRegister(Element caller) {
-        if (caller instanceof Operand) {
-            Operand operand = (Operand) caller;
+        if (caller instanceof Operand operand) {
             var reg = currentMethod.getVarTable().get(operand.getName());
             if (reg != null) {
                 return reg.getVirtualReg();
@@ -829,10 +825,8 @@ public class JasminGenerator {
     }
 
     private String generateArrayLength(ArrayLengthInstruction arrayLength) {
-        var code = new StringBuilder();
-        code.append(apply(arrayLength.getCaller()));
-        code.append("arraylength").append(NL);
-        return code.toString();
+        return apply(arrayLength.getCaller()) +
+                "arraylength" + NL;
     }
 
 }
