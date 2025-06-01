@@ -1,8 +1,12 @@
 # Compiler Project
 
-Contains a reference implementation for the compiler project.
+## GROUP: 8e
 
-
+| Name          | Number    | E-Mail            | CONTRIBUTION |
+|---------------|-----------|-------------------|-----------|
+| Elton Tamele  | 201908676 | up201908676@up.pt | 33%       |
+| Pedro Paixão  | 202008467 | up202008467@up.pt | 33%       |
+| Tiago Torrado | 202206399 | up202206399@up.pt | 33%       |
 
 # Java-- Compiler - Checkpoint 1
 
@@ -47,21 +51,21 @@ Contains a reference implementation for the compiler project.
 
 # Java-- Compiler - Checkpoint 2
 
-## ✅ Funcionalidades Implementadas
+## Funcionalidades Implementadas
 
 ### 1. Geração de OLLIR
 
 A conversão de AST para OLLIR foi implementada no método `toOllir` da classe `JmmOptimizationImpl`, com base no visitor `OllirGeneratorVisitor`. As seguintes construções são corretamente traduzidas para OLLIR:
 
-- ✅ Estrutura básica da classe (incluindo construtor `<init>`)
-- ✅ Campos da classe
-- ✅ Estrutura de métodos
-- ✅ Atribuições (`assignments`)
-- ✅ Operações aritméticas (com precedência correta)
-- ✅ Chamadas de métodos
-- ✅ Condicionais (`if`, `if-else`)
-- ✅ Ciclos (`while`)
-- ✅ Arrays e varargs
+- Estrutura básica da classe (incluindo construtor `<init>`)
+- Campos da classe
+- Estrutura de métodos
+- Atribuições (`assignments`)
+- Operações aritméticas (com precedência correta)
+- Chamadas de métodos
+- Condicionais (`if`, `if-else`)
+- Ciclos (`while`)
+- Arrays e varargs
     - Declaração e uso de arrays
     - Acessos e atribuições a arrays
     - Passagem de arrays como parâmetros (incluindo varargs)
@@ -72,13 +76,13 @@ A conversão de AST para OLLIR foi implementada no método `toOllir` da classe `
 
 As otimizações são aplicadas tanto a nível de AST quanto no OLLIR.
 
-#### 🧠 Otimizações na AST (`optimize(JmmSemanticsResult)`)
+#### Otimizações na AST (`optimize(JmmSemanticsResult)`)
 
-- ✅ **Constant Folding**  
+- **Constant Folding**  
   Expressões com constantes literais são avaliadas em tempo de compilação.
     - Exemplo: `a = 10 + 5;` ⇒ `a = 15;`
 
-- ✅ **Constant Propagation**  
+- **Constant Propagation**  
   Variáveis com valores constantes são propagadas.
     - Exemplo:
       ```java
@@ -97,15 +101,15 @@ Implementada a opção de alocação de registos com base no valor de `<n>`:
 
 
 # Java-- Compiler - Checkpoint 3
-## ✅ Checkpoint 3: Geração de Código Jasmin
+## Checkpoint 3: Geração de Código Jasmin
 
-### 🎯 Objetivo
+### Objetivo
 
 Traduzir a representação intermediária OLLIR para **Jasmin**, um formato de montagem que pode ser transformado em bytecode Java e executado pela JVM. Este é o **backend** final do compilador, que torna possível executar programas escritos em Java--.
 
 ---
 
-### 🧱 Arquitetura
+### Arquitetura
 
 - **Classe principal**: `JasminBackendImpl`
 - **Interface**: `JasminBackend`
@@ -116,11 +120,11 @@ Traduzir a representação intermediária OLLIR para **Jasmin**, um formato de m
 
 ---
 
-### ⚙️ Funcionalidades Implementadas
+### Funcionalidades Implementadas
 
-- ✅ Geração do código Jasmin a partir do OLLIR
-- ✅ Conversão correta de tipos para _descriptors_ da JVM
-- ✅ Geração de:
+- Geração do código Jasmin a partir do OLLIR
+- Conversão correta de tipos para _descriptors_ da JVM
+- Geração de:
   - Estrutura de classes e construtores
   - Campos e métodos
   - Atribuições e operações aritméticas
@@ -128,10 +132,10 @@ Traduzir a representação intermediária OLLIR para **Jasmin**, um formato de m
   - Condicionais (`if`, `if-else`)
   - Ciclos (`while`)
   - Manipulação de arrays (declaração, acesso, atribuição, passagem como parâmetro)
-- ✅ Cálculo correto de:
+- Cálculo correto de:
   - `.limit locals`
   - `.limit stack`
-- ✅ Uso de instruções de **baixo custo**:
+- Uso de instruções de **baixo custo**:
   - `iload_x`, `istore_x`, `aload_x`, `astore_x`
   - `iconst_0`, `bipush`, `sipush`, `ldc`
   - `iinc` para incrementos simples

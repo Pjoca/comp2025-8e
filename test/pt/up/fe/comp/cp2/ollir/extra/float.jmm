@@ -1,0 +1,22 @@
+import io;
+import Quicksort;
+
+class CompileBasic extends Quicksort {
+
+    public float method1() {
+        float a;
+        float b;
+
+        a = 1.2;
+        b = 2.1;
+
+        return a + b;
+    }
+
+    public float method2(float floatParam1) {
+        return floatParam1;
+    }
+
+    public static void main(String[] args) {
+    }
+}
