@@ -65,7 +65,7 @@ A conversão de AST para OLLIR foi implementada no método `toOllir` da classe `
 - Chamadas de métodos
 - Condicionais (`if`, `if-else`)
 - Ciclos (`while`)
-- Arrays e varargs
+- Arrays e varargs:
     - Declaração e uso de arrays
     - Acessos e atribuições a arrays
     - Passagem de arrays como parâmetros (incluindo varargs)
@@ -102,8 +102,6 @@ Implementada a opção de alocação de registos com base no valor de `<n>`:
 
 # Java-- Compiler - Checkpoint 3
 ## Checkpoint 3: Geração de Código Jasmin
-
-### Objetivo
 
 Traduzir a representação intermediária OLLIR para **Jasmin**, um formato de montagem que pode ser transformado em bytecode Java e executado pela JVM. Este é o **backend** final do compilador, que torna possível executar programas escritos em Java--.
 
@@ -142,5 +140,3 @@ Traduzir a representação intermediária OLLIR para **Jasmin**, um formato de m
   - Instruções como `iflt`, `ifne`, `ifeq`, etc.
 
 ---
-
-
