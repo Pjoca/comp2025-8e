@@ -3,10 +3,10 @@
 ## GROUP: 8e
 
 | Name          | Number    | E-Mail            | CONTRIBUTION |
-|---------------|-----------|-------------------|-----------|
-| Elton Tamele  | 201908676 | up201908676@up.pt | 33%       |
-| Pedro Paixão  | 202008467 | up202008467@up.pt | 33%       |
-| Tiago Torrado | 202206399 | up202206399@up.pt | 33%       |
+|---------------|-----------|-------------------|:------------:|
+| Elton Tamele  | 201908676 | up201908676@up.pt |     33%      |
+| Pedro Paixão  | 202008467 | up202008467@up.pt |     33%      |
+| Tiago Torrado | 202206399 | up202206399@up.pt |     33%      |
 
 # Java-- Compiler - Checkpoint 1
 
